@@ -29,8 +29,20 @@
 .task[data-done] .idx { color: var(--accent); }
 .task[data-done] .rule { transform: scaleX(1); opacity: 0.2; }
 
-.task .more { all: unset; cursor: pointer; width: 28px; text-align: center; color: var(--faint); transition: color 0.2s; }
-.task .more:hover, .task .more[aria-expanded="true"] { color: var(--accent); }
+/* +, × and state glyphs carry a slight highlight so they read over the scene */
+.task .glyph { color: rgba(var(--fg-rgb), 0.8); }
+.task .icon {
+  all: unset; box-sizing: border-box; display: grid; place-items: center; cursor: pointer;
+  min-width: 28px; height: 26px; margin-left: 6px; padding: 0 4px;
+  border: 1px solid var(--faint); background: var(--ghost); color: rgba(var(--fg-rgb), 0.8);
+  font-size: 13px; letter-spacing: 0; transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+.task .icon:hover, .task .icon[aria-expanded="true"] { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.5); }
+.task .del:hover { color: var(--alert); border-color: rgba(var(--alert-rgb), 0.5); }
+.task .del[data-armed] { color: var(--alert); border-color: var(--alert); background: rgba(var(--alert-rgb), 0.14); font-size: 10px; letter-spacing: 0.1em; }
+
+/* fingers need bigger targets */
+@media (pointer: coarse) { .task .icon { min-width: 40px; height: 36px; margin-left: 8px; } }
 
 .task .detail { padding: 2px 0 12px 52px; display: grid; gap: 6px; text-transform: none; letter-spacing: 0.04em; animation: line-in 0.4s var(--ease) both; }
 .task .detail p { margin: 0; }

@@ -9,13 +9,20 @@ import "./StorePanel.css"
 
 type Props = { state: State; onPreview: (item: Item | null) => void; onClose: () => void }
 
-// Palettes and scenes. Pointing at an item previews it on the whole screen.
+// Palettes and scenes. Pointing at an item previews it on the whole screen;
+// on touch screens the first tap previews and the second buys or equips.
+const touch = () => !matchMedia("(hover: hover)").matches
+
 export default function StorePanel({ state, onPreview, onClose }: Props) {
   const [message, setMessage] = useState("")
+  const [picked, setPicked] = useState<string | null>(null)
   const current = look(state.equipped)
 
   async function choose(it: Item) {
     const owned = it.cost === 0 || state.owned.includes(it.key)
+    if (touch() && picked !== it.key) { setPicked(it.key); onPreview(it); return }
+    if (current[it.kind] === it.key) return
+    if (!owned && state.coins < it.cost) return setMessage(`${it.name} needs ${it.cost}c`)
     setMessage("")
     try {
       if (!owned) setStoreState(await api<State>("/store/buy", { key: it.key }))
@@ -38,15 +45,17 @@ export default function StorePanel({ state, onPreview, onClose }: Props) {
             {CATALOG.filter(it => it.kind === kind).map((it, i) => {
               const owned = it.cost === 0 || state.owned.includes(it.key)
               const on = current[kind] === it.key
+              const locked = !owned && state.coins < it.cost
+              const action = on ? "active" : owned ? "equip" : `${it.cost}c`
               return (
                 <li key={it.key}>
-                  <button className="row" data-on={on || undefined} disabled={on || (!owned && state.coins < it.cost)}
+                  <button className="row" data-on={on || undefined} data-locked={locked || undefined} data-picked={picked === it.key || undefined}
                     onMouseEnter={() => onPreview(it)} onFocus={() => onPreview(it)} onClick={() => choose(it)}>
                     <span className="num dim">{String(i + 1).padStart(2, "0")}</span>
                     <span className="sep">//</span>
                     <span>{it.name}</span>
                     <span className="rule" />
-                    <span className={on ? "accent" : owned ? "" : "dim"}>{on ? "active" : owned ? "equip" : `${it.cost}c`}</span>
+                    <span className={on ? "accent" : owned ? "" : "dim"}>{picked === it.key && !on ? `tap: ${action}` : action}</span>
                   </button>
                 </li>
               )

@@ -11,9 +11,10 @@
   display: grid; grid-template-columns: 24px 28px auto 1fr auto; align-items: center; color: var(--fg);
   transition: padding-left 0.3s var(--ease);
 }
-.store .row:not(:disabled):hover, .store .row:focus-visible { padding-left: 8px; }
-.store .row:disabled { cursor: default; }
-.store .row:disabled:not([data-on]) { opacity: 0.4; }
+.store .row:hover, .store .row:focus-visible, .store .row[data-picked] { padding-left: 8px; }
+.store .row[data-on] { cursor: default; }
+.store .row[data-locked] { color: var(--dim); }
+.store .row[data-picked] { color: var(--accent); }
 .store .sep { color: var(--faint); }
 .store .rule { height: 1px; margin: 0 10px; background: currentColor; opacity: 0.25; }
 @keyframes slide { from { transform: translateX(24px); opacity: 0; } }

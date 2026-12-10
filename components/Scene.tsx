@@ -8,19 +8,28 @@ import "./Scene.css"
 // The ASCII scene behind the HUD. What it shows is the user's day:
 //   progress 0..1  dim and slow  ->  bright and lively
 //   overdue        the bottom of the scene turns to the alert colour
+//   cheer          a task was just done: a bright flash and a burst of speed
 const files = new Map<string, Promise<Asca>>()
 const load = (key: string) => {
   if (!files.has(key)) files.set(key, fetch(`/scenes/${key}.asca`).then(r => r.arrayBuffer()).then(openAsca))
   return files.get(key)!
 }
 
-export default function Scene({ scene, progress, overdue }: { scene: string; progress: number; overdue: boolean }) {
+const BURST = 2500
+
+export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: string; progress: number; overdue: boolean; cheer?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const burstUntil = useRef(0)
   const mood = useRef({ progress, overdue })
   const redraw = useRef(() => {})
   mood.current = { progress, overdue }
 
   useEffect(() => { redraw.current() }, [progress, overdue])
+  useEffect(() => {
+    if (!cheer) return
+    burstUntil.current = performance.now() + BURST
+    ref.current?.animate([{ filter: "brightness(2)" }, { filter: "brightness(1)" }], { duration: BURST, easing: "ease-out" })
+  }, [cheer])
 
   useEffect(() => {
     const colors = item(scene)?.colors
@@ -74,7 +83,8 @@ export default function Scene({ scene, progress, overdue }: { scene: string; pro
     function tick() {
       if (stopped || !anim) return
       if (document.visibilityState === "visible") cells(anim.next())
-      const speed = 0.45 + 0.8 * mood.current.progress
+      const burst = Math.max(0, burstUntil.current - performance.now()) / BURST
+      const speed = (0.45 + 0.8 * mood.current.progress) * (1 + 2.5 * burst)
       timer = window.setTimeout(tick, 1000 / (anim.fps * speed))
     }
 

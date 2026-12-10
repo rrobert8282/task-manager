@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { ViewTask } from "@/client/outbox"
 import { today } from "@/client/outbox"
 import { addTask, removeTask, setDone } from "@/client/store"
@@ -40,12 +40,19 @@ function state(t: ViewTask) {
   if (t.pending) return ["queued", "dim"]
   if (t.done) return ["done", "accent"]
   if (t.due_date) return t.due_date < today() ? ["late", "alert"] : [t.due_date.slice(5).replace("-", "."), ""]
-  return [t.repeats ? "↻" : "open", "dim"]
+  return [t.repeats ? "↻" : "open", t.repeats ? "glyph" : "dim"]
 }
 
 function Row({ n, task, mine, editable, who }: { n: number; task: ViewTask; mine: boolean; editable: boolean; who?: string }) {
   const [open, setOpen] = useState(false)
+  const [armed, setArmed] = useState(false) // delete takes two taps: safe on a phone
   const [label, tone] = state(task)
+
+  useEffect(() => {
+    if (!armed) return
+    const id = setTimeout(() => setArmed(false), 2500)
+    return () => clearTimeout(id)
+  }, [armed])
   return (
     <li className="task" data-done={task.done || undefined}>
       <div className="line">
@@ -53,11 +60,15 @@ function Row({ n, task, mine, editable, who }: { n: number; task: ViewTask; mine
           aria-label={`${task.title}: mark ${task.done ? "open" : "done"}`}>
           <span className="idx num">{String(n).padStart(2, "0")}</span>
           <span className="sep">//</span>
-          <span className="name">{task.title}{who && <span className="dim"> · {who}</span>}{task.is_private && <span className="dim"> · ⌀</span>}</span>
+          <span className="name">{task.title}{who && <span className="dim"> · {who}</span>}{task.is_private && <span className="glyph"> ⌀</span>}</span>
           <span className="rule" />
           <span className={`state ${tone}`}>{label}</span>
         </button>
-        <button className="more" aria-expanded={open} aria-label="Details" onClick={() => setOpen(!open)}>{open ? "−" : "+"}</button>
+        <button className="icon" aria-expanded={open} aria-label="Details" onClick={() => setOpen(!open)}>{open ? "−" : "+"}</button>
+        {editable && (
+          <button className="icon del" data-armed={armed || undefined} aria-label={armed ? "Tap again to delete" : "Delete"}
+            onClick={() => armed ? removeTask(task.id) : setArmed(true)}>{armed ? "del?" : "×"}</button>
+        )}
       </div>
       {open && (
         <div className="detail">
@@ -67,7 +78,6 @@ function Row({ n, task, mine, editable, who }: { n: number; task: ViewTask; mine
             {task.last_completed && ` · last ${task.last_completed}`}
           </p>
           {!task.pending && <Notes task={task.id} canWrite={!mine} />}
-          {editable && <button className="cmd alert" onClick={() => removeTask(task.id)}>[ delete ]</button>}
         </div>
       )}
     </li>

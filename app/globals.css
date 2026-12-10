@@ -28,6 +28,7 @@
   --tap: 36px;
   color-scheme: dark;
 }
+@media (pointer: coarse) { :root { --tap: 46px; } }
 
 /* ── base ─────────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }

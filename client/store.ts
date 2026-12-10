@@ -14,6 +14,7 @@ export type AppState = {
   status: Status
   lastSync: number | null
   feed: FeedLine[] // this session only
+  cheers: number   // counts tasks completed this session; the scene reacts to each
 }
 
 const KEY = "task-manager"
@@ -24,7 +25,7 @@ let state: AppState | null = null
 function load(): AppState {
   const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}")
   setToken(saved.session?.token ?? null)
-  return { session: null, snapshot: null, outbox: [], lastSync: null, ...saved, status: "syncing", feed: [] }
+  return { session: null, snapshot: null, outbox: [], lastSync: null, ...saved, status: "syncing", feed: [], cheers: 0 }
 }
 
 function set(patch: Partial<AppState>) {
@@ -134,6 +135,7 @@ export function addTask(task: Omit<NewTask, "id">) {
 
 export function setDone(id: string, done: boolean) {
   log(`${done ? "done" : "reopened"} // ${titleOf(id)}`, done ? "accent" : undefined)
+  if (done) set({ cheers: getState().cheers + 1 })
   queue({ kind: "done", id, done, date: today() })
 }
 

@@ -45,7 +45,7 @@ export default function App() {
 
   return (
     <div className="app" data-signal={signal}>
-      <Scene scene={shown.scene} progress={progress} overdue={overdue} />
+      <Scene scene={shown.scene} progress={progress} overdue={overdue} cheer={app.cheers} />
       <main className="hud">
         <TopBar user={session.user.username} coins={snapshot?.state.coins} status={status} pending={outbox.length}
           overdue={overdue} onStore={() => setStoreOpen(true)} />
