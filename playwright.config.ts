@@ -16,6 +16,7 @@ export default defineConfig({
     command: "rm -rf .pglite-e2e && next build && next start -p 3100",
     url: "http://localhost:3100/api/health",
     timeout: 240_000,
-    env: { LOCAL_DB: ".pglite-e2e", SECRET_KEY: "e2e" },
+    // An empty DATABASE_URL wins over .env files, which Next.js would otherwise load (even production ones).
+    env: { LOCAL_DB: ".pglite-e2e", SECRET_KEY: "e2e", DATABASE_URL: process.env.E2E_DATABASE_URL ?? "" },
   },
 })

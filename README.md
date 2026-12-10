@@ -65,7 +65,7 @@ npx playwright install chromium # once
 npm run e2e                     # browser tests: tasks, offline, buddies, store, on desktop and phone
 ```
 
-The browser tests build the app and run it on port 3100 with a throwaway database in `.pglite-e2e/`, so a dev server on 3000 keeps running.
+The browser tests build the app and run it on port 3100 with a throwaway database in `.pglite-e2e/`, so a dev server on 3000 keeps running. To run them against a Neon branch instead, set `E2E_DATABASE_URL`.
 
 ## Scenes
 
