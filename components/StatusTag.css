@@ -1,0 +1,3 @@
+.status-tag { display: inline-flex; gap: 6px; color: var(--dim); }
+.status-tag[data-tone="ok"] span { color: var(--accent); }
+.status-tag[data-tone="off"] span { color: var(--alert); }

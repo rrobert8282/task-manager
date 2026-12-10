@@ -1,24 +1,8 @@
 "use client"
 
-// Pieces adapted from the GTFO UI (roboarm/gtfo). Styles are in app/globals.css.
+// Pieces adapted from the GTFO UI (roboarm/gtfo). Styles: hud/Readout.css.
 import { createSurface, type Frame } from "gtfo-engine"
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react"
-
-/** `01 // LABEL ─────── aside` */
-export function RuleHead({ index, children, aside }: { index: number; children: ReactNode; aside?: ReactNode }) {
-  return (
-    <h2 className="g-rule">
-      <span className="idx">{String(index).padStart(2, "0")}</span>
-      <span className="sep">{"//"}</span>
-      <span>{children}</span>
-      {aside !== undefined && <span className="aside">{aside}</span>}
-    </h2>
-  )
-}
-
-export function Button({ variant, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "danger" }) {
-  return <button type="button" {...rest} className={`g-btn ${rest.className ?? ""}`} data-variant={variant} />
-}
+import { useEffect, useRef } from "react"
 
 export function Meter({ value, segments = 10 }: { value: number; segments?: number }) {
   const on = Math.round(Math.max(0, Math.min(1, value)) * segments)
@@ -26,14 +10,6 @@ export function Meter({ value, segments = 10 }: { value: number; segments?: numb
     <div className="g-meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)}>
       {Array.from({ length: segments }, (_, i) => <i key={i} data-on={i < on ? "" : undefined} />)}
     </div>
-  )
-}
-
-export function Readout({ rows }: { rows: [ReactNode, ReactNode][] }) {
-  return (
-    <dl className="g-readout">
-      {rows.map(([k, v], i) => <div key={i} style={{ display: "contents" }}><dt>{k}</dt><dd>{v}</dd></div>)}
-    </dl>
   )
 }
 

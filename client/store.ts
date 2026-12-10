@@ -6,12 +6,14 @@ import { today } from "./outbox"
 // show at once; sync() sends the outbox and gets back a fresh snapshot.
 
 export type Status = "syncing" | "synced" | "offline"
+export type FeedLine = { id: number; time: string; text: string; tone?: "accent" | "alert" }
 export type AppState = {
   session: { token: string; user: User } | null
   snapshot: Snapshot | null
   outbox: Op[]
   status: Status
   lastSync: number | null
+  feed: FeedLine[] // this session only
 }
 
 const KEY = "task-manager"
@@ -22,7 +24,7 @@ let state: AppState | null = null
 function load(): AppState {
   const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}")
   setToken(saved.session?.token ?? null)
-  return { session: null, snapshot: null, outbox: [], lastSync: null, ...saved, status: "syncing" }
+  return { session: null, snapshot: null, outbox: [], lastSync: null, ...saved, status: "syncing", feed: [] }
 }
 
 function set(patch: Partial<AppState>) {
@@ -35,11 +37,36 @@ function set(patch: Partial<AppState>) {
 export const getState = () => (state ??= load())
 export const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
 
+let lineId = 0
+function log(text: string, tone?: FeedLine["tone"]) {
+  const time = new Date().toLocaleTimeString("en-GB")
+  set({ feed: [...getState().feed, { id: lineId++, time, text, tone }].slice(-8) })
+}
+
+const titleOf = (id: string) => {
+  const { snapshot, outbox } = getState()
+  return snapshot?.tasks.find(t => t.id === id)?.title
+    ?? outbox.flatMap(op => op.kind === "create" && op.task.id === id ? [op.task.title] : [])[0] ?? "task"
+}
+
+// Feed lines for what the buddy changed since the last snapshot.
+function buddyNews(before: Snapshot | null, after: Snapshot) {
+  if (!before || !after.buddy) return
+  const old = new Map(before.tasks.map(t => [t.id, t]))
+  for (const t of after.tasks) {
+    if (t.owner === after.user.id) continue
+    const was = old.get(t.id)
+    if (!was) log(`${after.buddy.username} // new: ${t.title}`)
+    else if (t.done && !was.done) log(`${after.buddy.username} // done: ${t.title}`, "accent")
+  }
+}
+
 // ── sync ────────────────────────────────────────────────────────────────────
 
 let running: Promise<void> | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 let failures = 0
+let lost = false
 
 export const sync = () => (running ??= send().finally(() => { running = null }))
 
@@ -57,12 +84,19 @@ async function send() {
     const res = await api<SyncResponse>("/sync", { today: today(), ops: outbox })
     const { token, ...snapshot } = res
     setToken(token)
+    const before = getState()
+    if (lost) log("link // restored", "accent")
+    else if (!before.snapshot) log("link // synced")
+    lost = false
+    buddyNews(before.snapshot, snapshot)
     // Only ops were appended meanwhile, so the sent ones are the first outbox.length.
     set({ session: { token, user: res.user }, snapshot, outbox: getState().outbox.slice(outbox.length), status: "synced", lastSync: Date.now() })
     failures = 0
     later(getState().outbox.length ? 0 : POLL)
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) return signOut()
+    if (!lost) log(`link // lost${outbox.length ? `, ${outbox.length} queued` : ""}`, "alert")
+    lost = true
     set({ status: "offline" })
     failures++
     later(Math.min(60_000, 1000 * 2 ** failures)) // 2 s, 4 s, ... 60 s
@@ -93,13 +127,24 @@ function queue(op: Op) {
   later(500)
 }
 
-export const addTask = (task: Omit<NewTask, "id">) => queue({ kind: "create", task: { ...task, id: crypto.randomUUID() } })
-export const setDone = (id: string, done: boolean) => queue({ kind: "done", id, done, date: today() })
-export const removeTask = (id: string) => queue({ kind: "delete", id })
+export function addTask(task: Omit<NewTask, "id">) {
+  log(`new // ${task.title}`)
+  queue({ kind: "create", task: { ...task, id: crypto.randomUUID() } })
+}
+
+export function setDone(id: string, done: boolean) {
+  log(`${done ? "done" : "reopened"} // ${titleOf(id)}`, done ? "accent" : undefined)
+  queue({ kind: "done", id, done, date: today() })
+}
+
+export function removeTask(id: string) {
+  log(`deleted // ${titleOf(id)}`)
+  queue({ kind: "delete", id })
+}
 
 export function signIn(session: { token: string; user: User }) {
   setToken(session.token)
-  set({ session, snapshot: null, outbox: [], lastSync: null })
+  set({ session, snapshot: null, outbox: [], lastSync: null, feed: [] })
   sync()
 }
 

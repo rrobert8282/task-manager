@@ -1,0 +1,20 @@
+.topbar {
+  position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 8px 24px; padding-bottom: 10px; border-bottom: 1px solid var(--faint);
+}
+/* the rule pulses once when a sync lands (App sets data-signal) */
+[data-signal="ok"] .topbar::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: var(--accent); opacity: 0; animation: pulse 1.6s var(--ease);
+}
+@keyframes pulse { 10% { opacity: 0.7; } 100% { opacity: 0; } }
+
+.brand .mark {
+  display: inline-block; width: 7px; height: 7px; margin-right: 12px; vertical-align: 1px;
+  background: var(--accent); animation: blink 2.4s steps(1) infinite;
+}
+.brand .mark[data-alert] { background: var(--alert); animation-duration: 0.8s; }
+
+.topbar .status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+
+@media (max-width: 899px) { .topbar .clock { display: none; } }

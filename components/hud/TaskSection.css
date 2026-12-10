@@ -1,0 +1,41 @@
+.tasks ol { list-style: none; margin: 0; padding: 0; }
+
+/* gtfo-ui menu row: idx // name ──rule── state */
+.task .line { display: flex; align-items: center; }
+.task .main {
+  all: unset; box-sizing: border-box; position: relative; flex: 1; min-width: 0;
+  display: grid; grid-template-columns: 24px 28px auto 1fr auto; align-items: center;
+  min-height: var(--tap); padding: 6px 0; color: var(--dim); cursor: pointer;
+  transition: color 0.2s, padding-left 0.3s var(--ease);
+}
+.task .main::before { /* pointer tick */
+  content: ""; position: absolute; left: -14px; top: 50%; width: 7px; height: 1px;
+  background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.3s var(--ease);
+}
+.task .sep { color: var(--faint); }
+.task .name { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0.08em; }
+.task .rule {
+  height: 1px; margin: 0 10px; background: currentColor; opacity: 0.35;
+  transform: scaleX(0.15); transform-origin: left; transition: transform 0.45s var(--ease);
+}
+.task .state { font-size: 10px; }
+
+.task .main:not(:disabled):hover, .task .main:focus-visible { padding-left: 8px; }
+.task .main:not(:disabled):hover::before, .task .main:focus-visible::before { transform: scaleX(1); }
+.task .main:not(:disabled):hover .rule, .task .main:focus-visible .rule { transform: scaleX(0.6); }
+.task .main:disabled { cursor: default; }
+
+.task[data-done] .name { color: var(--dim); }
+.task[data-done] .idx { color: var(--accent); }
+.task[data-done] .rule { transform: scaleX(1); opacity: 0.2; }
+
+.task .more { all: unset; cursor: pointer; width: 28px; text-align: center; color: var(--faint); transition: color 0.2s; }
+.task .more:hover, .task .more[aria-expanded="true"] { color: var(--accent); }
+
+.task .detail { padding: 2px 0 12px 52px; display: grid; gap: 6px; text-transform: none; letter-spacing: 0.04em; animation: line-in 0.4s var(--ease) both; }
+.task .detail p { margin: 0; }
+@keyframes line-in { from { opacity: 0; transform: translateY(4px); } }
+
+.add-open { margin-top: 4px; }
+.add { display: grid; gap: 4px; margin-top: 6px; }
+.add .flags { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }

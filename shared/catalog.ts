@@ -1,38 +1,27 @@
-// Everything the store sells. The look of each item lives in app/globals.css,
-// selected by [data-<kind>="<key>"] on <html>.
-export type Kind = "palette" | "border" | "font" | "effect"
-export type Item = { key: string; kind: Kind; name: string; cost: number }
+// Everything the store sells. Palettes are CSS (app/globals.css, [data-theme]);
+// scenes are baked ASCII animations in public/scenes, tinted top to bottom.
+export type Kind = "palette" | "scene"
+export type Item = { key: string; kind: Kind; name: string; cost: number; colors?: [string, string] }
 
-export const KINDS: Kind[] = ["palette", "border", "font", "effect"]
+export const KINDS: Kind[] = ["palette", "scene"]
 
 export const CATALOG: Item[] = [
-  { key: "phosphor", kind: "palette", name: "Phosphor", cost: 0 },
-  { key: "amber", kind: "palette", name: "Amber", cost: 0 },
-  { key: "paper", kind: "palette", name: "Paper", cost: 0 },
-  { key: "gtfo", kind: "palette", name: "GTFO", cost: 50 },
-  { key: "ice", kind: "palette", name: "Ice", cost: 75 },
-  { key: "midnight", kind: "palette", name: "Midnight", cost: 100 },
-  { key: "synth", kind: "palette", name: "Synth", cost: 120 },
+  { key: "gtfo", kind: "palette", name: "Amber", cost: 0 },
+  { key: "ice", kind: "palette", name: "Ice", cost: 0 },
+  { key: "mono", kind: "palette", name: "Mono", cost: 0 },
+  { key: "signal", kind: "palette", name: "Signal", cost: 60 },
+  { key: "violet", kind: "palette", name: "Violet", cost: 100 },
 
-  { key: "single", kind: "border", name: "Single", cost: 0 },
-  { key: "dashed", kind: "border", name: "Dashed", cost: 40 },
-  { key: "double", kind: "border", name: "Double", cost: 60 },
-  { key: "heavy", kind: "border", name: "Heavy", cost: 60 },
-
-  { key: "system", kind: "font", name: "System mono", cost: 0 },
-  { key: "jetbrains", kind: "font", name: "JetBrains Mono", cost: 50 },
-  { key: "plex", kind: "font", name: "IBM Plex Mono", cost: 50 },
-  { key: "vt323", kind: "font", name: "VT323", cost: 80 },
-
-  { key: "none", kind: "effect", name: "None", cost: 0 },
-  { key: "glow", kind: "effect", name: "Glow", cost: 75 },
-  { key: "scanlines", kind: "effect", name: "Scanlines", cost: 75 },
-  { key: "crt", kind: "effect", name: "CRT", cost: 150 },
+  { key: "ocean", kind: "scene", name: "Ocean", cost: 0, colors: ["#3ef0e8", "#ff5ad2"] },
+  { key: "space", kind: "scene", name: "Space", cost: 100, colors: ["#c8d4ff", "#ffb86b"] },
+  { key: "aurora", kind: "scene", name: "Aurora", cost: 150, colors: ["#b48cff", "#4dffa6"] },
+  { key: "off", kind: "scene", name: "Off", cost: 0 },
 ]
 
 export const item = (key: string) => CATALOG.find(i => i.key === key)
 
 // What to show for each kind: the equipped item, or the first free one.
 export function look(equipped: Record<string, string>) {
-  return Object.fromEntries(KINDS.map(kind => [kind, equipped[kind] ?? CATALOG.find(i => i.kind === kind)!.key]))
+  const valid = (kind: Kind) => item(equipped[kind])?.kind === kind ? equipped[kind] : CATALOG.find(i => i.kind === kind)!.key
+  return { palette: valid("palette"), scene: valid("scene") }
 }

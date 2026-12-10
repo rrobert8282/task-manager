@@ -71,12 +71,12 @@ describe("sync", () => {
 
 describe("store", () => {
   it("buys with enough coins, equips only what is owned", async () => {
-    await expect(equip(bob, "synth")).rejects.toThrow("Buy it first")
-    await one(sql`UPDATE app_state SET coins = 130 WHERE user_id = ${bob}`)
-    const state = await buy(bob, "synth")
+    await expect(equip(bob, "violet")).rejects.toThrow("Buy it first")
+    await one(sql`UPDATE app_state SET coins = 110 WHERE user_id = ${bob}`)
+    const state = await buy(bob, "violet")
     expect(state.coins).toBe(10)
-    expect((await equip(bob, "synth")).equipped.palette).toBe("synth")
-    await expect(buy(bob, "crt")).rejects.toThrow("Not enough coins")
-    expect((await equip(bob, "amber")).equipped.palette).toBe("amber")
+    expect((await equip(bob, "violet")).equipped.palette).toBe("violet")
+    await expect(buy(bob, "aurora")).rejects.toThrow("Not enough coins")
+    expect((await equip(bob, "ice")).equipped.palette).toBe("ice")
   })
 })

@@ -1,0 +1,16 @@
+/* HUD layout: top bar, two lanes with the scene showing between them, readout + feed at the foot. */
+.hud { position: relative; z-index: 2; min-height: 100vh; padding: var(--edge); padding-top: max(var(--edge), env(safe-area-inset-top));
+  display: grid; grid-template-rows: auto 1fr auto; gap: 28px; }
+
+.hud-main { display: grid; grid-template-columns: minmax(300px, 400px) 1fr minmax(280px, 360px); align-items: start; gap: 24px; }
+.hud-main > .lane:last-child { grid-column: 3; }
+.lane { display: grid; gap: 28px; padding: 14px; margin: -14px; background: var(--veil); }
+
+.hud-foot { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+
+/* Narrow screens: one column, the scene stays behind */
+@media (max-width: 899px) {
+  .hud-main { grid-template-columns: 1fr; }
+  .hud-main > .lane:last-child { grid-column: auto; }
+  .hud-foot { flex-direction: column; align-items: stretch; }
+}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { api } from "@/client/api"
 import { signIn } from "@/client/store"
 import type { User } from "@/shared/types"
-import { Button } from "./gtfo"
+import "./Login.css"
 
 const GOOGLE_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
 type Session = { token: string; user: User }
@@ -47,16 +47,20 @@ export default function Login() {
 
   return (
     <form className="login" onSubmit={e => { e.preventDefault(); send(`/auth/${mode}`, form) }}>
-      <h1 className="accent">TASK_MGR</h1>
-      <div className="tabs">
-        <button type="button" aria-current={mode === "login" || undefined} onClick={() => setMode("login")}>sign in</button>
-        <button type="button" aria-current={mode === "register" || undefined} onClick={() => setMode("register")}>register</button>
-      </div>
+      <div className="brand boot"><span className="mark" />TASK OPS <span className="dim">// v2</span></div>
+      <h2 className="head boot" style={{ "--i": 1 } as React.CSSProperties}>
+        <span>{mode === "login" ? "sign in" : "register"}</span>
+        <button type="button" className="cmd" onClick={() => setMode(mode === "login" ? "register" : "login")}>
+          [ {mode === "login" ? "register" : "sign in"} ]
+        </button>
+      </h2>
       {mode === "register" && field("username")}
       {field("email", "email")}
       {field("password", "password")}
       {error && <p className="alert">! {error}</p>}
-      <Button variant="primary" type="submit" disabled={busy}>{busy ? "..." : mode === "login" ? "sign in" : "create account"}</Button>
+      <button className="cmd boot" data-tone="accent" type="submit" disabled={busy} style={{ "--i": 2 } as React.CSSProperties}>
+        {busy ? "[ ... ]" : `[ ${mode === "login" ? "sign in" : "create account"} ] ↵`}
+      </button>
       {GOOGLE_ID && <div ref={google} />}
     </form>
   )

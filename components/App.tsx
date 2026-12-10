@@ -1,63 +1,74 @@
 "use client"
 
 import { useEffect, useState, useSyncExternalStore } from "react"
-import { view } from "@/client/outbox"
-import { getState, signOut, start, subscribe } from "@/client/store"
-import { look } from "@/shared/catalog"
-import Buddy from "./Buddy"
+import { today, view } from "@/client/outbox"
+import { getState, start, subscribe } from "@/client/store"
+import { look, type Item } from "@/shared/catalog"
+import BuddyLane from "./hud/BuddyLane"
+import Feed from "./hud/Feed"
+import Readout from "./hud/Readout"
+import StorePanel from "./hud/StorePanel"
+import TaskSection from "./hud/TaskSection"
+import TopBar from "./hud/TopBar"
 import Login from "./Login"
-import Stats from "./Stats"
-import StatusTag from "./StatusTag"
-import Store from "./Store"
-import Tasks from "./Tasks"
-
-const TABS = ["tasks", "buddy", "store", "stats"] as const
+import Scene from "./Scene"
+import "./App.css"
 
 export const useApp = () => useSyncExternalStore(subscribe, getState, () => null)
 
+// One screen, in layers like gtfo-ui: z0 the scene, z2 the HUD, z3 the screen fx.
 export default function App() {
   const app = useApp()
-  const [tab, setTab] = useState<(typeof TABS)[number]>("tasks")
-  const equipped = app?.snapshot?.state.equipped
+  const [storeOpen, setStoreOpen] = useState(false)
+  const [preview, setPreview] = useState<Item | null>(null)
+
+  const equipped = app?.snapshot?.state.equipped ?? {}
+  const shown = { ...look(equipped), ...(preview && { [preview.kind]: preview.key }) }
 
   useEffect(start, [])
-  useEffect(() => {
-    if (!equipped) return
-    for (const [kind, key] of Object.entries(look(equipped)))
-      document.documentElement.dataset[kind === "palette" ? "theme" : kind] = key
-  }, [equipped])
+  useEffect(() => { document.documentElement.dataset.theme = shown.palette }, [shown.palette])
 
   if (!app) return null
-  if (!app.session) return <Login />
+  if (!app.session) return <div className="app"><Scene scene="ocean" progress={0.7} overdue={false} /><Login /><div className="fx" /></div>
 
   const { session, snapshot, outbox, status } = app
   const me = session.user.id
   const tasks = view(snapshot?.tasks ?? [], outbox, me)
+  const mine = tasks.filter(t => t.owner === me)
 
-  function leave() {
-    if (!outbox.length || confirm(`${outbox.length} change(s) are not synced yet and will be lost. Sign out?`)) signOut()
-  }
+  // The scene shows the day: how much of today's work is done, and whether anything is late.
+  const now = today()
+  const due = mine.filter(t => t.task_type !== "date" || (t.due_date ?? now) <= now)
+  const progress = due.length ? due.filter(t => t.done).length / due.length : 0.5
+  const overdue = mine.some(t => t.task_type === "date" && !t.done && t.due_date != null && t.due_date < now)
+  const signal = status === "offline" ? "offline" : outbox.length ? "pending" : "ok"
 
   return (
-    <main className="shell">
-      <header className="top">
-        <h1>TASK_MGR</h1>
-        <span>{session.user.username}</span>
-        <span className="accent">{snapshot?.state.coins ?? "–"}c</span>
-        <StatusTag status={status}>{outbox.length ? `${outbox.length} pending` : status}</StatusTag>
-        <span className="grow" />
-        <nav className="tabs">
-          {TABS.map((t, i) => (
-            <button key={t} aria-current={tab === t || undefined} onClick={() => setTab(t)}>{i + 1}:{t}</button>
-          ))}
-          <button onClick={leave}>exit</button>
-        </nav>
-      </header>
-
-      {tab === "tasks" && <Tasks tasks={tasks} me={me} />}
-      {tab === "buddy" && <Buddy tasks={tasks} me={me} buddy={snapshot?.buddy ?? null} />}
-      {tab === "store" && snapshot && <Store state={snapshot.state} />}
-      {tab === "stats" && <Stats tasks={tasks.filter(t => t.owner === me)} coins={snapshot?.state.coins ?? 0} />}
-    </main>
+    <div className="app" data-signal={signal}>
+      <Scene scene={shown.scene} progress={progress} overdue={overdue} />
+      <main className="hud">
+        <TopBar user={session.user.username} coins={snapshot?.state.coins} status={status} pending={outbox.length}
+          overdue={overdue} onStore={() => setStoreOpen(true)} />
+        <div className="hud-main">
+          <div className="lane">
+            <TaskSection index={1} label="daily" type="daily" me={me} tasks={mine.filter(t => !t.is_shared && t.task_type === "daily")} />
+            <TaskSection index={2} label="weekly" type="weekly" me={me} tasks={mine.filter(t => !t.is_shared && t.task_type === "weekly")} />
+            <TaskSection index={3} label="dated" type="date" me={me} tasks={mine.filter(t => !t.is_shared && t.task_type === "date")} />
+          </div>
+          <div className="lane">
+            <BuddyLane buddy={snapshot?.buddy ?? null} me={me} tasks={tasks} />
+          </div>
+        </div>
+        <footer className="hud-foot">
+          <Readout user={session.user.username} coins={snapshot?.state.coins ?? 0} progress={progress} due={due.length}
+            scene={shown.scene} mine={mine} />
+          <Feed lines={app.feed} />
+        </footer>
+      </main>
+      {storeOpen && snapshot && (
+        <StorePanel state={snapshot.state} onPreview={setPreview} onClose={() => { setPreview(null); setStoreOpen(false) }} />
+      )}
+      <div className="fx" aria-hidden="true" />
+    </div>
   )
 }

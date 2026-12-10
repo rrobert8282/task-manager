@@ -1,4 +1,5 @@
 import type { Status } from "@/client/store"
+import "./StatusTag.css"
 
 // From next-component-library's StatusTag: the shape says the state before the
 // color does, so it reads in black and white too.

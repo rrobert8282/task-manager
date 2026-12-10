@@ -1,0 +1,115 @@
+"use client"
+
+import { useState } from "react"
+import type { ViewTask } from "@/client/outbox"
+import { today } from "@/client/outbox"
+import { addTask, removeTask, setDone } from "@/client/store"
+import type { TaskType } from "@/shared/types"
+import Notes from "./Notes"
+import "./TaskSection.css"
+
+type Props = {
+  index: number
+  label: string
+  tasks: ViewTask[]
+  me: number
+  type?: TaskType       // new tasks get this type; none = pick one
+  shared?: boolean      // new tasks are shared
+  readOnly?: boolean
+  names?: Record<number, string>
+}
+
+// A module of task rows, styled after the gtfo-ui menu: "01 // TITLE ───── STATE".
+export default function TaskSection({ index, label, tasks, me, type, shared = false, readOnly, names }: Props) {
+  const done = tasks.filter(t => t.done).length
+  return (
+    <section className="tasks boot" style={{ "--i": index } as React.CSSProperties}>
+      <h2 className="head"><span>{label}</span><span className="dim num">{done}/{tasks.length}</span></h2>
+      <ol>
+        {tasks.map((t, i) => (
+          <Row key={t.id} n={i + 1} task={t} mine={t.owner === me} editable={!readOnly && (t.owner === me || t.is_shared)}
+            who={t.owner !== me ? names?.[t.owner] : undefined} />
+        ))}
+      </ol>
+      {!readOnly && <Add type={type} shared={shared} />}
+    </section>
+  )
+}
+
+function state(t: ViewTask) {
+  if (t.pending) return ["queued", "dim"]
+  if (t.done) return ["done", "accent"]
+  if (t.due_date) return t.due_date < today() ? ["late", "alert"] : [t.due_date.slice(5).replace("-", "."), ""]
+  return [t.repeats ? "↻" : "open", "dim"]
+}
+
+function Row({ n, task, mine, editable, who }: { n: number; task: ViewTask; mine: boolean; editable: boolean; who?: string }) {
+  const [open, setOpen] = useState(false)
+  const [label, tone] = state(task)
+  return (
+    <li className="task" data-done={task.done || undefined}>
+      <div className="line">
+        <button className="main" disabled={!editable} onClick={() => setDone(task.id, !task.done)}
+          aria-label={`${task.title}: mark ${task.done ? "open" : "done"}`}>
+          <span className="idx num">{String(n).padStart(2, "0")}</span>
+          <span className="sep">//</span>
+          <span className="name">{task.title}{who && <span className="dim"> · {who}</span>}{task.is_private && <span className="dim"> · ⌀</span>}</span>
+          <span className="rule" />
+          <span className={`state ${tone}`}>{label}</span>
+        </button>
+        <button className="more" aria-expanded={open} aria-label="Details" onClick={() => setOpen(!open)}>{open ? "−" : "+"}</button>
+      </div>
+      {open && (
+        <div className="detail">
+          {task.description && <p>{task.description}</p>}
+          <p className="dim">
+            {task.task_type}{task.repeats && " · repeats"}{task.due_date && ` · due ${task.due_date}`}
+            {task.last_completed && ` · last ${task.last_completed}`}
+          </p>
+          {!task.pending && <Notes task={task.id} canWrite={!mine} />}
+          {editable && <button className="cmd alert" onClick={() => removeTask(task.id)}>[ delete ]</button>}
+        </div>
+      )}
+    </li>
+  )
+}
+
+const TYPES: TaskType[] = ["daily", "weekly", "date"]
+
+function Add({ type, shared }: { type?: TaskType; shared: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [title, setTitle] = useState("")
+  const [taskType, setTaskType] = useState<TaskType>(type ?? "daily")
+  const [repeats, setRepeats] = useState(false)
+  const [isPrivate, setPrivate] = useState(false)
+  const [due, setDue] = useState("")
+
+  if (!open) return <button className="cmd add-open" onClick={() => setOpen(true)}>+ add</button>
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!title.trim()) return setOpen(false)
+    addTask({
+      title: title.trim(), description: "", task_type: taskType, repeats: taskType !== "date" && repeats,
+      due_date: taskType === "date" && due ? due : null, is_private: isPrivate, is_shared: shared,
+    })
+    setTitle("")
+  }
+
+  const flag = (label: string, on: boolean, toggle: () => void) =>
+    <button type="button" className="cmd" aria-pressed={on} onClick={toggle}>[{on ? "x" : " "}] {label}</button>
+
+  return (
+    <form className="add" onSubmit={submit}>
+      <input autoFocus placeholder={`new ${shared ? "shared" : type} task`} value={title} onChange={e => setTitle(e.target.value)}
+        onKeyDown={e => e.key === "Escape" && setOpen(false)} />
+      <div className="flags">
+        {!type && <button type="button" className="cmd" onClick={() => setTaskType(TYPES[(TYPES.indexOf(taskType) + 1) % 3])}>‹ {taskType} ›</button>}
+        {taskType === "date" ? <input type="date" value={due} onChange={e => setDue(e.target.value)} /> : flag("repeat", repeats, () => setRepeats(!repeats))}
+        {flag("private", isPrivate, () => setPrivate(!isPrivate))}
+        <button type="submit" className="cmd" data-tone="accent">↵ add</button>
+        <button type="button" className="cmd" onClick={() => setOpen(false)}>esc</button>
+      </div>
+    </form>
+  )
+}

@@ -1,145 +1,82 @@
-/* Terminal look. Tokens and the g- pieces come from the GTFO UI (roboarm/gtfo).
-   Colours are "r, g, b" so CSS and the gtfo-engine canvas add their own alpha.
-   Store items are selected on <html>: data-theme, data-border, data-font, data-effect. */
+/* Tokens and base, after gtfo-ui: black field, hairlines, small tracked uppercase mono.
+   Colours are "r, g, b" so CSS and canvases add their own alpha.
+   Each HUD module keeps its own styles next to it (components/**.css). */
 
 @font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/ibm-plex-mono.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "VT323"; src: url("/fonts/vt323.woff2") format("woff2"); font-display: swap; }
 
-/* ── palettes ─────────────────────────────────────────────────────────── */
-:root, [data-theme="phosphor"] { --bg: #040804; --fg-rgb: 186, 230, 186; --accent-rgb: 90, 255, 120; --alert-rgb: 255, 96, 80; color-scheme: dark; }
-[data-theme="amber"] { --bg: #0a0700; --fg-rgb: 240, 200, 140; --accent-rgb: 255, 170, 40; --alert-rgb: 255, 90, 60; color-scheme: dark; }
-[data-theme="paper"] { --bg: #f4f3ee; --fg-rgb: 20, 20, 18; --accent-rgb: 176, 92, 0; --alert-rgb: 190, 30, 20; color-scheme: light; }
-[data-theme="gtfo"] { --bg: #050605; --fg-rgb: 214, 218, 210; --accent-rgb: 232, 163, 61; --alert-rgb: 226, 78, 60; color-scheme: dark; }
-[data-theme="ice"] { --bg: #03080c; --fg-rgb: 190, 220, 235; --accent-rgb: 80, 200, 255; --alert-rgb: 255, 100, 120; color-scheme: dark; }
-[data-theme="midnight"] { --bg: #0f172a; --fg-rgb: 226, 232, 240; --accent-rgb: 129, 140, 248; --alert-rgb: 248, 113, 113; color-scheme: dark; }
-[data-theme="synth"] { --bg: #0b0612; --fg-rgb: 230, 205, 255; --accent-rgb: 255, 80, 200; --alert-rgb: 255, 210, 80; color-scheme: dark; }
+/* ── palettes (store items, [data-theme] on <html>) ───────────────────── */
+:root, [data-theme="gtfo"] { --bg: #050605; --fg-rgb: 214, 218, 210; --accent-rgb: 232, 163, 61; --alert-rgb: 226, 78, 60; }
+[data-theme="ice"] { --bg: #04070a; --fg-rgb: 205, 222, 232; --accent-rgb: 92, 200, 255; --alert-rgb: 255, 104, 120; }
+[data-theme="mono"] { --bg: #000; --fg-rgb: 228, 228, 228; --accent-rgb: 255, 255, 255; --alert-rgb: 255, 90, 90; }
+[data-theme="signal"] { --bg: #030604; --fg-rgb: 200, 224, 204; --accent-rgb: 110, 255, 150; --alert-rgb: 255, 120, 80; }
+[data-theme="violet"] { --bg: #07050b; --fg-rgb: 222, 214, 236; --accent-rgb: 186, 140, 255; --alert-rgb: 255, 110, 140; }
 
 :root, [data-theme] {
   --fg: rgb(var(--fg-rgb));
-  --dim: rgba(var(--fg-rgb), 0.55);
-  --faint: rgba(var(--fg-rgb), 0.18);
+  --dim: rgba(var(--fg-rgb), 0.45);
+  --faint: rgba(var(--fg-rgb), 0.14);
   --ghost: rgba(var(--fg-rgb), 0.05);
   --accent: rgb(var(--accent-rgb));
   --alert: rgb(var(--alert-rgb));
+  --veil: color-mix(in srgb, var(--bg) 78%, transparent);
 }
 
-/* ── borders and fonts ────────────────────────────────────────────────── */
-:root { --line: 1px solid var(--faint); --mono: ui-monospace, Menlo, Consolas, monospace; --size: 13px; --tap: 40px; }
-[data-border="dashed"] { --line: 1px dashed var(--faint); }
-[data-border="double"] { --line: 3px double var(--faint); }
-[data-border="heavy"] { --line: 2px solid var(--faint); }
-[data-font="jetbrains"] { --mono: "JetBrains Mono", ui-monospace, monospace; }
-[data-font="plex"] { --mono: "IBM Plex Mono", ui-monospace, monospace; }
-[data-font="vt323"] { --mono: "VT323", ui-monospace, monospace; --size: 17px; }
-
-/* ── effects ──────────────────────────────────────────────────────────── */
-[data-effect="glow"] body, [data-effect="crt"] body { text-shadow: 0 0 6px rgba(var(--accent-rgb), 0.45); }
-[data-effect="scanlines"] body::after, [data-effect="crt"] body::after {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 10;
-  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px);
-}
-[data-effect="crt"] body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 10;
-  background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.45));
+:root {
+  --mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --edge: clamp(16px, 3vw, 40px);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --tap: 36px;
+  color-scheme: dark;
 }
 
 /* ── base ─────────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--fg); }
 body {
-  font: 400 var(--size)/1.5 var(--mono);
+  font: 400 11px/1.5 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
-button, input { font: inherit; color: inherit; }
+button, input { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+button { cursor: pointer; }
 input {
-  background: transparent; border: none; border-bottom: var(--line);
-  padding: 6px 0; outline: none; min-width: 0;
+  background: transparent; border: none; border-bottom: 1px solid var(--faint);
+  padding: 6px 0; outline: none; min-width: 0; text-transform: none; letter-spacing: 0.04em;
 }
 input:focus { border-bottom-color: var(--accent); }
-input::placeholder { color: var(--dim); }
+input::placeholder { color: var(--dim); text-transform: uppercase; letter-spacing: 0.14em; }
 :focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
 .dim { color: var(--dim); }
 .accent { color: var(--accent); }
 .alert { color: var(--alert); }
-.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.grow { flex: 1; }
+.num { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
 
-/* ── GTFO pieces ──────────────────────────────────────────────────────── */
-.g-rule {
-  position: relative; display: flex; align-items: baseline; gap: 10px;
-  margin: 0 0 10px; padding-bottom: 6px; border-bottom: var(--line);
-  font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase;
+/* A bare text button: "[ LABEL ]" */
+.cmd { all: unset; cursor: pointer; color: var(--dim); padding: 4px 0; transition: color 0.2s; }
+.cmd:hover, .cmd:focus-visible { color: var(--fg); }
+.cmd[aria-pressed="true"], .cmd[data-tone="accent"] { color: var(--accent); }
+.cmd:disabled { opacity: 0.35; cursor: default; }
+
+/* Module head: "LABEL ─────── aside", accent tick on the rule (gtfo-ui .menu-head) */
+.head {
+  position: relative; display: flex; justify-content: space-between; gap: 12px;
+  margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--faint);
+  font: inherit;
 }
-.g-rule::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 32px; height: 1px; background: var(--accent); }
-.g-rule .idx { color: var(--accent); }
-.g-rule .sep { color: var(--faint); }
-.g-rule .aside { margin-left: auto; color: var(--dim); text-transform: none; letter-spacing: 0; }
+.head::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 32px; height: 1px; background: var(--accent); }
 
-.g-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: var(--tap); padding: 0 14px; border: var(--line);
-  background: transparent; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
-  cursor: pointer; touch-action: manipulation;
+/* Boot: staggered flicker-in, delay from --i (gtfo-ui) */
+.boot { animation: boot 0.9s var(--ease) both; animation-delay: calc(var(--i, 0) * 80ms + 150ms); }
+@keyframes boot {
+  0% { opacity: 0; transform: translateX(-6px); }
+  20% { opacity: 0.7; }
+  26% { opacity: 0.1; }
+  40% { opacity: 1; }
+  46% { opacity: 0.4; }
+  100% { opacity: 1; transform: none; }
 }
-.g-btn:active { background: var(--ghost); }
-.g-btn:disabled { opacity: 0.35; cursor: default; }
-.g-btn[data-variant="primary"] { border-color: var(--accent); color: var(--accent); }
-.g-btn[data-variant="danger"] { border-color: var(--alert); color: var(--alert); }
-
-.g-meter { display: flex; gap: 2px; height: 8px; }
-.g-meter i { flex: 1; background: var(--faint); }
-.g-meter i[data-on] { background: var(--accent); }
-
-.g-readout { display: grid; grid-template-columns: auto 1fr; gap: 3px 16px; margin: 0; }
-.g-readout dt { color: var(--dim); font-size: 11px; text-transform: uppercase; }
-.g-readout dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-
-.g-canvas { display: block; width: 100%; }
-
-.status-tag { display: inline-flex; gap: 6px; font-size: 11px; color: var(--dim); }
-.status-tag[data-tone="ok"] span { color: var(--accent); }
-.status-tag[data-tone="off"] span { color: var(--alert); }
-
-/* ── layout ───────────────────────────────────────────────────────────── */
-.shell { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 20px; }
-.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; border-bottom: var(--line); padding-bottom: 10px; }
-.top h1 { margin: 0; font-size: 14px; letter-spacing: 0.2em; color: var(--accent); }
-.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-.tabs button { background: none; border: none; padding: 6px 8px; cursor: pointer; color: var(--dim); }
-.tabs button[aria-current] { color: var(--accent); }
-.tabs button[aria-current]::before { content: "["; }
-.tabs button[aria-current]::after { content: "]"; }
-
-.panel { border: var(--line); padding: 14px; }
-.columns { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-
-/* ── tasks ────────────────────────────────────────────────────────────── */
-.tasks { list-style: none; margin: 0; padding: 0; }
-.task { border-bottom: 1px dotted var(--faint); }
-.task-line { display: flex; align-items: baseline; gap: 8px; min-height: var(--tap); padding: 6px 0; }
-.task-line .check { background: none; border: none; padding: 0; cursor: pointer; color: var(--accent); white-space: pre; }
-.task-line .title { flex: 1; cursor: pointer; overflow-wrap: anywhere; }
-.task[data-done] .title { color: var(--dim); text-decoration: line-through; }
-.task[data-pending] .title::after { content: " ◐"; color: var(--dim); }
-.task-line .x { background: none; border: none; color: var(--dim); cursor: pointer; padding: 0 4px; }
-.task-line .x:hover { color: var(--alert); }
-.task-more { padding: 0 0 10px 32px; color: var(--dim); display: grid; gap: 6px; }
-
-.add { display: grid; gap: 6px; padding-top: 8px; }
-.add .prompt { color: var(--accent); }
-.flag { background: none; border: none; padding: 2px 0; cursor: pointer; color: var(--dim); }
-.flag[aria-pressed="true"] { color: var(--accent); }
-
-.emojis button { background: none; border: none; cursor: pointer; font-size: 16px; padding: 2px; }
-
-/* ── store ────────────────────────────────────────────────────────────── */
-.items { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
-.item { border: var(--line); padding: 10px; display: grid; gap: 8px; background: var(--bg); color: var(--fg); }
-.item[data-on] { border-color: var(--accent); }
-.swatch { display: flex; gap: 4px; }
-.swatch i { width: 14px; height: 14px; }
-
-.login { max-width: 360px; margin: 12vh auto; display: grid; gap: 14px; padding: 16px; }
+@keyframes blink { 50% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .boot { animation: none; } }
