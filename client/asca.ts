@@ -6,6 +6,7 @@ export type Asca = {
   cols: number
   rows: number
   fps: number
+  frames: number
   ramp: string
   grid: Uint8Array
   next: () => number[]
@@ -72,5 +73,5 @@ export function openAsca(buffer: ArrayBuffer): Asca {
     return changed
   }
 
-  return { cols, rows, fps, ramp, grid, next }
+  return { cols, rows, fps, frames, ramp, grid, next }
 }

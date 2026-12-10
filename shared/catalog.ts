@@ -13,8 +13,18 @@ export const CATALOG: Item[] = [
   { key: "violet", kind: "palette", name: "Violet", cost: 100 },
 
   { key: "ocean", kind: "scene", name: "Ocean", cost: 0, colors: ["#3ef0e8", "#ff5ad2"] },
-  { key: "space", kind: "scene", name: "Space", cost: 100, colors: ["#c8d4ff", "#ffb86b"] },
+  { key: "reef", kind: "scene", name: "Reef", cost: 120, colors: ["#5ef2ff", "#ffcf5a"] },
+  { key: "tide", kind: "scene", name: "Tide", cost: 80, colors: ["#f4f0ff", "#3fa9ff"] },
+  { key: "rain", kind: "scene", name: "Rain", cost: 60, colors: ["#8fb8ff", "#4de0ff"] },
+  { key: "forest", kind: "scene", name: "Forest", cost: 90, colors: ["#e6f5b0", "#3fd17a"] },
+  { key: "snow", kind: "scene", name: "Snow", cost: 90, colors: ["#ffffff", "#9fd0ff"] },
+  { key: "dunes", kind: "scene", name: "Dunes", cost: 100, colors: ["#ffe9c2", "#ff9a4d"] },
+  { key: "ember", kind: "scene", name: "Ember", cost: 110, colors: ["#ffd27a", "#ff5a2a"] },
   { key: "aurora", kind: "scene", name: "Aurora", cost: 150, colors: ["#b48cff", "#4dffa6"] },
+  { key: "space", kind: "scene", name: "Space", cost: 100, colors: ["#c8d4ff", "#ffb86b"] },
+  { key: "cluster", kind: "scene", name: "Cluster", cost: 140, colors: ["#9ab8ff", "#ff7ad9"] },
+  { key: "orbit", kind: "scene", name: "Orbit", cost: 140, colors: ["#ffe08a", "#7aa8ff"] },
+  { key: "grid", kind: "scene", name: "Grid", cost: 160, colors: ["#7af0ff", "#b06bff"] },
   { key: "off", kind: "scene", name: "Off", cost: 0 },
 ]
 
