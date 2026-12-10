@@ -1,2 +1,4 @@
 .login { position: relative; z-index: 2; width: min(400px, 100%); min-height: 100vh; padding: var(--edge); display: flex; flex-direction: column; justify-content: center; gap: 14px; background: var(--veil); }
 .login p { margin: 0; }
+.login .or { text-align: center; }
+.login .google { border: 1px solid var(--faint); padding: 11px; text-align: center; color: var(--fg); }

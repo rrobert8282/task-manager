@@ -43,11 +43,11 @@ export default function Login() {
   const native = Capacitor.isNativePlatform()
   useEffect(() => {
     if (!GOOGLE_ID || native) return
-    const script = Object.assign(document.createElement("script"), { src: "https://accounts.google.com/gsi/client", async: true })
+    const script = Object.assign(document.createElement("script"), { src: "https://accounts.google.com/gsi/client?hl=en", async: true })
     script.onload = () => {
       const id = (window as any).google.accounts.id
       id.initialize({ client_id: GOOGLE_ID, callback: (r: { credential: string }) => send("/auth/google", { credential: r.credential }) })
-      id.renderButton(google.current, { theme: "filled_black", size: "large", shape: "rectangular", text: "continue_with", logo_alignment: "left", locale: "en", width: Math.min(400, google.current!.clientWidth) })
+      id.renderButton(google.current, { theme: "filled_black", size: "large", shape: "rectangular", text: "continue_with", logo_alignment: "left", width: Math.min(400, google.current!.clientWidth) })
     }
     document.head.append(script)
     return () => script.remove()
@@ -74,10 +74,11 @@ export default function Login() {
       <button className="cmd boot" data-tone="accent" type="submit" disabled={busy} style={{ "--i": 2 } as React.CSSProperties}>
         {busy ? "[ ... ]" : `[ ${mode === "login" ? "sign in" : "create account"} ] ↵`}
       </button>
+      {GOOGLE_ID && <p className="or dim">// or</p>}
       {GOOGLE_ID && !native && <div ref={google} />}
       {GOOGLE_ID && native && (
-        <button type="button" className="cmd" disabled={busy}
-          onClick={() => send("/auth/google", async () => ({ credential: await nativeGoogle() }))}>[ sign in with google ]</button>
+        <button type="button" className="cmd google" disabled={busy}
+          onClick={() => send("/auth/google", async () => ({ credential: await nativeGoogle() }))}>[ G ] continue with google</button>
       )}
     </form>
   )
