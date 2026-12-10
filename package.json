@@ -10,7 +10,8 @@
     "start": "next start",
     "migrate": "node db/migrate.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@capacitor/cli": "^7.6.11",
     "@electric-sql/pglite": "^0.6.3",
+    "@playwright/test": "1.57.0",
     "@types/node": "^20.19.43",
     "@types/react": "^19.3.3",
     "typescript": "5.9",

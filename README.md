@@ -57,6 +57,16 @@ cd android && ./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.
 
 Icon and splash source: `resources/icon.png` (`npx capacitor-assets generate --android`).
 
+## Tests
+
+```
+npm test                        # unit and API tests (vitest, embedded Postgres)
+npx playwright install chromium # once
+npm run e2e                     # browser tests: tasks, offline, buddies, store, on desktop and phone
+```
+
+The browser tests build the app and run it on port 3100 with a throwaway database in `.pglite-e2e/`, so a dev server on 3000 keeps running.
+
 ## Scenes
 
 Each scene is a small generator in `scripts/scenes/list/` (shared drawing helpers live in `lib.mjs`). They are baked into `public/scenes/` with `asca_convert` from asciiwall (the ASCII-Converter project). Pass names to bake only some:

@@ -24,9 +24,9 @@ export async function migrate(pg: PGlite) {
 }
 
 // Saved in .pglite/ so accounts and tasks survive restarts. Delete the folder to start over.
-export async function localRunner() {
-  const pg = new PGlite(`${process.cwd()}/.pglite`)
+export async function localRunner(dir: string) {
+  const pg = new PGlite(`${process.cwd()}/${dir}`)
   await migrate(pg)
-  console.log("Using the local database in .pglite/ (no DATABASE_URL set)")
+  console.log(`Using the local database in ${dir}/ (no DATABASE_URL set)`)
   return pgliteRunner(pg)
 }

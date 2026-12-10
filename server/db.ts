@@ -19,8 +19,9 @@ function neonRunner(): Runner {
 // Without DATABASE_URL, development uses a local database (see local-db.ts).
 async function defaultRunner() {
   if (process.env.DATABASE_URL) return neonRunner()
-  if (process.env.NODE_ENV === "production") throw new Error("DATABASE_URL is not set")
-  return (await import("./local-db")).localRunner()
+  const dir = process.env.LOCAL_DB ?? (process.env.NODE_ENV === "production" ? "" : ".pglite") // LOCAL_DB: end-to-end tests
+  if (!dir) throw new Error("DATABASE_URL is not set")
+  return (await import("./local-db")).localRunner(dir)
 }
 
 export function setRunner(r: Runner) { runner = Promise.resolve(r) }
