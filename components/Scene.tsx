@@ -39,18 +39,21 @@ export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: 
     let anim: Asca | null = null, timer = 0, stopped = false
     let cell = 0, ox = 0, oy = 0, tint: CanvasGradient
 
-    // Fit the grid's height to the screen (cells are 1:2); the black field hides the sides.
-    // Phones show at least 60% of the width, cropped around the subject (right of centre).
+    // Fit the grid's height to the canvas (cells are 1:2); the black field hides the sides.
+    // Narrow boxes show at least 60% of the width, cropped around the subject (right of centre).
+    let w = 0, h = 0
     function layout() {
       if (!anim) return
       const dpr = Math.min(devicePixelRatio, 1.5)
-      canvas.width = innerWidth * dpr
-      canvas.height = innerHeight * dpr
+      w = canvas.clientWidth
+      h = canvas.clientHeight
+      canvas.width = w * dpr
+      canvas.height = h * dpr
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      cell = Math.min(innerHeight / anim.rows / 2, innerWidth / anim.cols / 0.6)
-      const anchor = cell * anim.cols > innerWidth ? 0.62 : 0.5
-      ox = innerWidth / 2 - cell * anim.cols * anchor
-      oy = (innerHeight - cell * 2 * anim.rows) / 2
+      cell = Math.min(h / anim.rows / 2, w / anim.cols / 0.6)
+      const anchor = cell * anim.cols > w ? 0.62 : 0.5
+      ox = w / 2 - cell * anim.cols * anchor
+      oy = (h - cell * 2 * anim.rows) / 2
       ctx.font = `${cell * 1.7}px "JetBrains Mono", ui-monospace, monospace`
       ctx.textBaseline = "top"
       full()
@@ -62,7 +65,7 @@ export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: 
       tint = ctx.createLinearGradient(0, oy, 0, oy + cell * 2 * anim.rows)
       tint.addColorStop(0, colors![0])
       tint.addColorStop(1, mood.current.overdue ? alert : colors![1])
-      ctx.clearRect(0, 0, innerWidth, innerHeight)
+      ctx.clearRect(0, 0, w, h)
       cells(anim.grid.keys())
     }
 
@@ -96,11 +99,12 @@ export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: 
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) tick()
     })
     redraw.current = full
-    addEventListener("resize", layout)
+    const resized = new ResizeObserver(layout)
+    resized.observe(canvas)
     return () => {
       stopped = true
       clearTimeout(timer)
-      removeEventListener("resize", layout)
+      resized.disconnect()
       ctx.clearRect(0, 0, canvas.width, canvas.height)
     }
   }, [scene])

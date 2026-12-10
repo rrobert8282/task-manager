@@ -14,8 +14,8 @@
 .store .row[data-picked] { color: var(--accent); }
 @keyframes slide { from { transform: translateX(24px); opacity: 0; } }
 
-/* Phones: a bottom sheet, so what you pick shows above it */
+/* Phones: the store takes the HUD's panel, so what you pick plays in the band above */
 @media (max-width: 899px) {
-  .store { top: auto; width: 100%; height: 50vh; border-left: 0; border-top: 1px solid var(--faint); animation-name: rise; }
+  .store { top: var(--band); width: 100%; border-left: 0; border-top: 1px solid var(--faint); background: var(--bg); animation-name: rise; }
 }
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }

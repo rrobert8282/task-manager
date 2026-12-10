@@ -1,4 +1,5 @@
 .scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+@media (max-width: 899px) { .app[data-signal] .scene { height: var(--band); } }
 
 /* z3: the screen layer from gtfo-ui (vignette + fine scanlines). Static, so free after first paint.
    While offline it jitters now and then: the link is down. */
