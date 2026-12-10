@@ -47,7 +47,7 @@ export default function Login() {
     script.onload = () => {
       const id = (window as any).google.accounts.id
       id.initialize({ client_id: GOOGLE_ID, callback: (r: { credential: string }) => send("/auth/google", { credential: r.credential }) })
-      id.renderButton(google.current, { theme: "filled_black", size: "large", width: 300 })
+      id.renderButton(google.current, { theme: "filled_black", size: "large", shape: "rectangular", text: "continue_with", logo_alignment: "left", locale: "en", width: Math.min(400, google.current!.clientWidth) })
     }
     document.head.append(script)
     return () => script.remove()
