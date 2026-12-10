@@ -57,7 +57,7 @@ export function draw(t, c) {
   const y = H - 22                                                // ruler scrolling with the flight
   c.hline(W * 0.3, W * 0.92, y, 1, 0.25)
   for (let k = 0; k < 30; k++) {
-    const x = W * 0.3 + wrap(k * 24 - t * 24 * 6, 30 * 24) * 0.8
+    const x = W * 0.3 + wrap(k * 24 - t * 24 * 5, 30 * 24) * 0.8
     if (x < W * 0.92) c.line(x, y, x, y - (k % 5 === 0 ? 9 : 4), 1, 0.35)
   }
 }

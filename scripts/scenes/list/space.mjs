@@ -1,5 +1,6 @@
-// A ringed planet turning over drifting parallax stars.
-import { H, TAU, W, planet, rng, wrap } from "../lib.mjs"
+// A ringed globe of vertices turning over drifting parallax stars; its rings are bands of
+// points streaming around it, framed by gtfo brackets.
+import { H, TAU, W, brackets, camera, globe, rng, wrap } from "../lib.mjs"
 
 export const frames = 144
 
@@ -9,17 +10,15 @@ export function draw(t, c) {
     for (let k = 0; k < count; k++)
       c.dot(wrap(rand() * W - speed * W * t, W), rand() * H, size, bright * (0.7 + 0.3 * Math.sin(TAU * (t * 4 + rand()))))
 
-  const cx = W * 0.66, cy = H * 0.52, R = H * 0.26, tilt = 0.32
-  const ring = front => {
-    for (let a = 0; a < TAU; a += 0.004) {
-      if ((Math.sin(a) > 0) !== front) continue
-      for (const [rr, v] of [[1.55, 0.7], [1.7, 1], [1.85, 0.5], [2.0, 0.3]]) {
-        const x = cx + Math.cos(a) * R * rr, y = cy + Math.sin(a) * R * rr * tilt
-        if (front || (x - cx) ** 2 + (y - cy) ** 2 > R * R) c.dot(x, y, 1, v * 0.5)
-      }
+  const cx = W * 0.6, cy = H * 0.5, R = H * 0.22
+  globe(c, t, { cx, cy, r: R, lat: 8, tilt: 0.35 })
+
+  const view = camera({ cx, cy, scale: R / 1.2, yaw: TAU * t / 2, pitch: 0.35, dist: 6 })
+  for (const [radius, count, v] of [[1.55, 120, 0.6], [1.75, 160, 0.9], [1.95, 180, 0.45]]) {
+    for (let k = 0; k < count; k++) {                                   // ring points, hidden behind the globe
+      const a = TAU * (k + 0.5) / count, [x, y, d] = view(Math.cos(a) * radius, 0, Math.sin(a) * radius)
+      if (d < 0.5 || (x - cx) ** 2 + (y - cy) ** 2 > R * R) c.dot(x, y, 0.9, v * (1 - 0.6 * d))
     }
   }
-  ring(false)
-  planet(c, t, { cx, cy, r: R, bands: 11, base: 0.08 })
-  ring(true)
+  brackets(c, cx - R * 2.1, cy - R * 1.4, cx + R * 2.1, cy + R * 1.4, 22, 0.4)
 }

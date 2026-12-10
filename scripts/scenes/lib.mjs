@@ -5,7 +5,8 @@
 export const COLS = 100, ROWS = 42 // bake.sh passes the same sizes to asca_convert
 export const W = COLS * 4, H = ROWS * 8 // 4x8 analysis pixels per cell
 export const TAU = Math.PI * 2
-export { mulberry32 as rng } from "gtfo-engine"
+import { mulberry32 as rng } from "gtfo-engine"
+export { rng }
 
 export const wrap = (v, size) => ((v % size) + size) % size
 
@@ -49,15 +50,21 @@ export function canvas() {
   return { add, set, dot, line, hline, disc, bytes }
 }
 
-// A banded, lit sphere turning `turns` times per loop (planets).
-export function planet(c, t, { cx, cy, r, turns = 1, bands = 9, light = [-0.55, -0.35, 0.75], base = 0.06, seed = 0 }) {
-  c.disc(cx, cy, r, (dx, dy, d) => {
-    const z = Math.sqrt(1 - d * d)
-    const lit = Math.max(0, light[0] * dx + light[1] * dy + light[2] * z)
-    const lon = Math.atan2(dx, z) + TAU * turns * t + seed
-    const tone = 0.55 + 0.25 * Math.sin(dy * bands + seed + 0.8 * Math.sin(lon * 2)) + 0.15 * Math.sin(lon * 3 + dy * 4)
-    return base + lit * tone
-  })
+// A gtfo globe: lat/long vertices wired into a mesh, turning `turns` times per loop, the back
+// faded. `rows` < `lat` draws only the top (a dome); returns the lowest drawn ring on screen.
+export function globe(c, t, { cx, cy, r, turns = 1, tilt = 0.4, lat = Math.max(4, Math.round(r / 12)), lon = lat * 2, rows = lat, squash = 1, v = 1 }) {
+  const view = camera({ cx, cy, scale: r / 1.2, yaw: TAU * turns * t, pitch: tilt, dist: 6 })
+  const at = (i, j) => {
+    const a = Math.PI * i / lat, b = TAU * j / lon
+    return view(Math.sin(a) * Math.cos(b), Math.cos(a) * squash, Math.sin(a) * Math.sin(b))
+  }
+  const edge = (a, b) => c.line(a[0], a[1], b[0], b[1], 0.9, v * (0.7 - 0.55 * (a[2] + b[2]) / 2))
+  for (let i = 0; i <= rows; i++) for (let j = 0; j < lon; j++) {
+    const p = at(i, j)
+    if (i < rows) edge(p, at(i + 1, j))                               // meridians
+    if (i > 0 && i < lat) { edge(p, at(i, j + 1)); c.dot(p[0], p[1], 1.1, v * (0.9 - 0.7 * p[2])) } // parallels, vertices
+  }
+  return Array.from({ length: lon }, (_, j) => at(rows, j))
 }
 
 // Background stars that twinkle `rate` times per loop.

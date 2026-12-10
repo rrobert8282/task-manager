@@ -15,10 +15,10 @@ export function draw(t, c) {
     const [x1, y1] = project(x * 0.6, 1, 1, cx, horizon, f), [x2, y2] = project(x * 0.6, 1, 40, cx, horizon, f)
     c.line(x1, y1, x2, y2, 1.1, 0.6, 0.04)
   }
-  for (let k = 0; k < 24; k++) {                                        // cross lines move one spacing per loop
-    const z = 1 + (k + 1 - (t * 4) % 1) * 0.8
+  for (let k = 0; k < 24; k++) {                                        // cross lines move one spacing per loop, the farthest fading in
+    const step = k + 1 - (t * 4) % 1, z = 1 + step * 0.8
     const [x1, y] = project(-9, 1, z, cx, horizon, f), [x2] = project(9, 1, z, cx, horizon, f)
-    if (y < H) c.hline(Math.max(0, x1), Math.min(W, x2), y, 1.2, Math.min(0.8, 1.6 / z))
+    if (y < H) c.hline(Math.max(0, x1), Math.min(W, x2), y, 1.2, Math.min(0.8, 1.6 / z, 24 - step))
   }
 
   // a turning icosahedron, one turn per loop
