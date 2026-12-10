@@ -31,7 +31,7 @@ vendor/       gtfo-engine (canvas charts)
 ```bash
 cp .env.example .env.local   # fill in DATABASE_URL (a Neon branch) and SECRET_KEY
 npm install
-npm run migrate              # reads DATABASE_URL from the environment
+export $(grep -v "^#" .env.local | xargs) && npm run migrate
 npm run dev                  # http://localhost:3000
 npm test                     # runs against an in-memory Postgres (PGlite), no setup
 ```
