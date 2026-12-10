@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import "./globals.css"
 
-export const metadata: Metadata = { title: "Task Manager", icons: "/favicon.png" }
+export const metadata: Metadata = { title: "Task Manager", icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/favicon.png", sizes: "48x48" }], apple: "/apple-icon.png" } }
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" }
 
 // Puts the saved theme on <html> before the first paint.
