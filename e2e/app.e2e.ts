@@ -50,6 +50,28 @@ test("add, complete and delete a task", async ({ browser }) => {
   await expect(row(page, "water the plants")).toHaveCount(0)
 })
 
+test("a task keeps its description and can edit it", async ({ browser }) => {
+  const { page } = await signUp(browser, "desc")
+  await page.getByRole("button", { name: "+ add" }).first().click()
+  await page.getByPlaceholder("new daily task").fill("call mom")
+  await page.getByPlaceholder("description (optional)").fill("ask about the trip")
+  await page.keyboard.press("Enter")
+  await page.keyboard.press("Escape")
+  await expect(status(page)).toHaveText(/synced/)
+
+  await page.reload()
+  await row(page, "call mom").getByRole("button", { name: "Details" }).click()
+  const field = row(page, "call mom").getByPlaceholder("add a description ↵")
+  await expect(field).toHaveValue("ask about the trip")
+
+  await field.fill("ask about the flight")
+  await page.keyboard.press("Enter")
+  await expect(status(page)).toHaveText(/synced/)
+  await page.reload()
+  await row(page, "call mom").getByRole("button", { name: "Details" }).click()
+  await expect(row(page, "call mom").getByPlaceholder("add a description ↵")).toHaveValue("ask about the flight")
+})
+
 test("works offline and syncs when the network comes back", async ({ browser }) => {
   const { page, context } = await signUp(browser, "offline")
   await addTask(page, "sync me later")

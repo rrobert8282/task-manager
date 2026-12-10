@@ -17,6 +17,7 @@ export function valid(op: Op): boolean {
       && typeof t.repeats === "boolean" && typeof t.is_private === "boolean" && typeof t.is_shared === "boolean"
   }
   if (op?.kind === "done") return isId(op.id) && typeof op.done === "boolean" && DATE.test(op.date)
+  if (op?.kind === "edit") return isId(op.id) && typeof op.description === "string" && op.description.length <= 1000
   if (op?.kind === "delete") return isId(op.id)
   return false
 }
@@ -47,6 +48,10 @@ function apply(me: number, op: Op) {
           SELECT 1 FROM changed WHERE ${op.done} AND NOT done AND (last_completed IS NULL OR (repeats AND (
             (task_type = 'daily' AND last_completed < ${op.date}::date) OR
             (task_type = 'weekly' AND last_completed <= ${op.date}::date - 7)))))`
+    case "edit":
+      return sql`
+        UPDATE tasks SET description = ${op.description}
+        WHERE client_id = ${op.id} AND (user_id = ${me} OR (user_id = buddy_of(${me}) AND is_shared))`
     case "delete":
       return sql`
         DELETE FROM tasks

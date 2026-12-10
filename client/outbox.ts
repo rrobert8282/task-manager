@@ -10,6 +10,8 @@ export function view(tasks: Task[], outbox: Op[], me: number): ViewTask[] {
       out = [...out, { ...op.task, owner: me, done: false, last_completed: null, pending: true }]
     if (op.kind === "done")
       out = out.map(t => t.id === op.id ? { ...t, done: op.done, last_completed: op.done ? op.date : t.last_completed } : t)
+    if (op.kind === "edit")
+      out = out.map(t => t.id === op.id ? { ...t, description: op.description } : t)
     if (op.kind === "delete")
       out = out.filter(t => t.id !== op.id)
   }

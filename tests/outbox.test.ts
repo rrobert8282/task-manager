@@ -16,6 +16,10 @@ describe("view", () => {
     expect(view([], [{ kind: "create", task: base }, { kind: "delete", id: "a" }], 1)).toEqual([])
   })
 
+  it("shows an unsent description edit", () => {
+    expect(view([saved], [{ kind: "edit", id: "s", description: "new" }], 1)[0].description).toBe("new")
+  })
+
   it("an op the server already applied changes nothing", () => {
     expect(view([saved], [{ kind: "create", task: { ...base, id: "s" } }], 1)).toEqual([saved])
   })

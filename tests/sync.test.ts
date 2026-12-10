@@ -67,6 +67,16 @@ describe("sync", () => {
     expect(ids).not.toContain("shared")
     expect(ids).not.toContain("secret")
   })
+
+  it("edits a description only where deleting is allowed", async () => {
+    await sync(alice, day1, [{ kind: "create", task: task("ours", { is_shared: true }) }])
+    await sync(bob, day1, [{ kind: "edit", id: "t1", description: "bob was here" }, { kind: "edit", id: "ours", description: "for both" }])
+    const snap = await sync(alice, day1, [{ kind: "edit", id: "secret", description: "x".repeat(1001) }])
+    const desc = (id: string) => snap!.tasks.find(t => t.id === id)?.description
+    expect(desc("t1")).toBe("") // bob can't edit alice's unshared task
+    expect(desc("ours")).toBe("for both")
+    expect(desc("secret")).toBe("") // too long: ignored
+  })
 })
 
 describe("store", () => {

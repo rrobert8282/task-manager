@@ -19,6 +19,7 @@ export type NewTask = Pick<Task, "id" | "title" | "description" | "task_type" | 
 export type Op =
   | { kind: "create"; task: NewTask }
   | { kind: "done"; id: string; done: boolean; date: string }
+  | { kind: "edit"; id: string; description: string }
   | { kind: "delete"; id: string }
 
 export type User = { id: number; username: string; email: string }

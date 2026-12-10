@@ -147,6 +147,11 @@ export function setDone(id: string, done: boolean) {
   queue({ kind: "done", id, done, date: today() })
 }
 
+export function editTask(id: string, description: string) {
+  log(`edited // ${titleOf(id)}`)
+  queue({ kind: "edit", id, description })
+}
+
 export function removeTask(id: string) {
   log(`deleted // ${titleOf(id)}`)
   queue({ kind: "delete", id })

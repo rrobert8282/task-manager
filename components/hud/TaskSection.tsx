@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import type { ViewTask } from "@/client/outbox"
 import { today } from "@/client/outbox"
-import { addTask, removeTask, setDone } from "@/client/store"
+import { addTask, editTask, removeTask, setDone } from "@/client/store"
 import type { TaskType } from "@/shared/types"
 import Notes from "./Notes"
 import "./TaskSection.css"
@@ -72,7 +72,7 @@ function Row({ n, task, mine, editable, who }: { n: number; task: ViewTask; mine
       </div>
       {open && (
         <div className="detail">
-          {task.description && <p>{task.description}</p>}
+          {editable ? <Description task={task} /> : task.description && <p>{task.description}</p>}
           <p className="dim">
             {task.task_type}{task.repeats && " · repeats"}{task.due_date && ` · due ${task.due_date}`}
             {task.last_completed && ` · last ${task.last_completed}`}
@@ -84,11 +84,29 @@ function Row({ n, task, mine, editable, who }: { n: number; task: ViewTask; mine
   )
 }
 
+// Saved on Enter or when the field loses focus, only if it changed.
+function Description({ task }: { task: ViewTask }) {
+  const [text, setText] = useState(task.description)
+  useEffect(() => setText(task.description), [task.description])
+
+  function save() {
+    if (text.trim() !== task.description) editTask(task.id, text.trim())
+  }
+
+  return (
+    <form onSubmit={e => { e.preventDefault(); save() }}>
+      <input placeholder="add a description ↵" maxLength={1000} value={text} onChange={e => setText(e.target.value)} onBlur={save}
+        onKeyDown={e => e.key === "Escape" && setText(task.description)} />
+    </form>
+  )
+}
+
 const TYPES: TaskType[] = ["daily", "weekly", "date"]
 
 function Add({ type, shared }: { type?: TaskType; shared: boolean }) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState("")
+  const [description, setDescription] = useState("")
   const [taskType, setTaskType] = useState<TaskType>(type ?? "daily")
   const [repeats, setRepeats] = useState(false)
   const [isPrivate, setPrivate] = useState(false)
@@ -100,10 +118,11 @@ function Add({ type, shared }: { type?: TaskType; shared: boolean }) {
     e.preventDefault()
     if (!title.trim()) return setOpen(false)
     addTask({
-      title: title.trim(), description: "", task_type: taskType, repeats: taskType !== "date" && repeats,
+      title: title.trim(), description: description.trim(), task_type: taskType, repeats: taskType !== "date" && repeats,
       due_date: taskType === "date" && due ? due : null, is_private: isPrivate, is_shared: shared,
     })
     setTitle("")
+    setDescription("")
   }
 
   const flag = (label: string, on: boolean, toggle: () => void) =>
@@ -112,6 +131,8 @@ function Add({ type, shared }: { type?: TaskType; shared: boolean }) {
   return (
     <form className="add" onSubmit={submit}>
       <input autoFocus placeholder={`new ${shared ? "shared" : type} task`} value={title} onChange={e => setTitle(e.target.value)}
+        onKeyDown={e => e.key === "Escape" && setOpen(false)} />
+      <input placeholder="description (optional)" maxLength={1000} value={description} onChange={e => setDescription(e.target.value)}
         onKeyDown={e => e.key === "Escape" && setOpen(false)} />
       <div className="flags">
         {!type && <button type="button" className="cmd" onClick={() => setTaskType(TYPES[(TYPES.indexOf(taskType) + 1) % 3])}>‹ {taskType} ›</button>}
