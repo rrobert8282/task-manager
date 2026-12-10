@@ -13,21 +13,21 @@ Tasks with coins, a theme store and a buddy to share with. Works offline on the 
 - **No sleeping server.** Vercel functions wake in well under a second, so there is no warm-up.
 - **Idempotent ops.** Tasks are named by a `client_id` made on the device, so replaying the outbox is always safe.
 - **Coins.** Completing a task pays 10 coins once per period (per day for daily repeats, per week for weekly ones), so re-checking a task does not pay again.
-- **Scenes.** Behind the HUD plays an ASCII animation (`.asca`, the asciiwall format) that shows your day. It grows brighter and livelier as today's tasks get done, flares up for a moment when you finish one, shifts to the alert colour when something is overdue, and desaturates and jitters while offline.
+- **Scenes.** Behind the HUD plays an ASCII animation (`.asca`, the asciiwall format) or a live gtfo-engine vector scene (brain, cluster; grid mixes both) that shows your day. It grows brighter and livelier as today's tasks get done, flares up for a moment when you finish one, shifts to the alert colour when something is overdue, and desaturates and jitters while offline.
 - **Store.** It sells palettes and scenes (`shared/catalog.ts`). Coins come from completed tasks.
 
 ```
 app/            page, layout, global styles, and app/api/* route handlers
 server/         db (plain SQL), auth, sync, store
-client/         api (fetch + timeout), outbox, store (state + sync loop), asca (scene decoder)
-components/     App (layout), Scene (ASCII player), Login, small shared pieces
+client/         api (fetch + timeout), outbox, store (state + sync loop), asca (scene decoder), vector (live scenes)
+components/     App (layout), Scene (ASCII and vector player), Login, small shared pieces
 components/hud/ the HUD modules, each with its own CSS
 shared/         types and the store catalog
 db/             SQL migrations + migrate.mjs
 scripts/        scene generators, delete-user
 tests/, e2e/    unit and API tests (vitest), browser tests (Playwright)
 android/        Capacitor project
-vendor/         gtfo-engine: charts, and the geometry behind the brain scene
+vendor/         gtfo-engine: charts and the vector scenes
 ```
 
 ## Develop

@@ -1,7 +1,8 @@
 // Everything the store sells. Palettes are CSS (app/globals.css, [data-theme]);
-// scenes are baked ASCII animations in public/scenes, tinted top to bottom.
+// scenes are baked ASCII animations in public/scenes, tinted top to bottom, or live
+// gtfo-engine vector scenes (client/vector.ts); "hybrid" draws one over the other.
 export type Kind = "palette" | "scene"
-export type Item = { key: string; kind: Kind; name: string; cost: number; colors?: [string, string] }
+export type Item = { key: string; kind: Kind; name: string; cost: number; colors?: [string, string]; style?: "vector" | "hybrid" }
 
 export const KINDS: Kind[] = ["palette", "scene"]
 
@@ -22,11 +23,11 @@ export const CATALOG: Item[] = [
   { key: "ember", kind: "scene", name: "Ember", cost: 110, colors: ["#ffd27a", "#ff5a2a"] },
   { key: "aurora", kind: "scene", name: "Aurora", cost: 150, colors: ["#b48cff", "#4dffa6"] },
   { key: "space", kind: "scene", name: "Space", cost: 100, colors: ["#c8d4ff", "#ffb86b"] },
-  { key: "cluster", kind: "scene", name: "Cluster", cost: 140, colors: ["#9ab8ff", "#ff7ad9"] },
-  { key: "grid", kind: "scene", name: "Grid", cost: 160, colors: ["#7af0ff", "#b06bff"] },
+  { key: "cluster", kind: "scene", name: "Cluster", cost: 140, colors: ["#9ab8ff", "#ff7ad9"], style: "vector" },
+  { key: "grid", kind: "scene", name: "Grid", cost: 160, colors: ["#7af0ff", "#b06bff"], style: "hybrid" },
   { key: "field", kind: "scene", name: "Field", cost: 130, colors: ["#4dffd2", "#7a5cff"] },
   { key: "ship", kind: "scene", name: "Ship", cost: 160, colors: ["#9fe8ff", "#ff8a3d"] },
-  { key: "brain", kind: "scene", name: "Brain", cost: 180, colors: ["#ffb34d", "#4de8ff"] },
+  { key: "brain", kind: "scene", name: "Brain", cost: 180, colors: ["#ffb34d", "#4de8ff"], style: "vector" },
   { key: "off", kind: "scene", name: "Off", cost: 0 },
 ]
 

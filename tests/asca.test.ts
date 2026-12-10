@@ -9,7 +9,7 @@ const open = (name: string) => {
 }
 
 it("decodes every scene in the catalog and loops back to the same first frame", () => {
-  for (const { key: name } of CATALOG.filter(i => i.colors)) {
+  for (const { key: name } of CATALOG.filter(i => i.colors && i.style !== "vector")) {
     const a = open(name)
     expect([a.cols, a.rows, a.fps]).toEqual([100, 42, 12])
     a.next()

@@ -1,11 +1,14 @@
 "use client"
 
+import { createSurface } from "gtfo-engine"
 import { useEffect, useRef } from "react"
 import { openAsca, type Asca } from "@/client/asca"
+import { LIVE } from "@/client/vector"
 import { item } from "@/shared/catalog"
 import "./Scene.css"
 
-// The ASCII scene behind the HUD. What it shows is the user's day:
+// The scene behind the HUD: baked ASCII, a live vector scene, or one over the other.
+// What it shows is the user's day:
 //   progress 0..1  dim and slow  ->  bright and lively
 //   overdue        the bottom of the scene turns to the alert colour
 //   cheer          a task was just done: a bright flash and a burst of speed
@@ -16,9 +19,11 @@ const load = (key: string) => {
 }
 
 const BURST = 2500
+const hex = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(", ")
 
 export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: string; progress: number; overdue: boolean; cheer?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const live = useRef<HTMLCanvasElement>(null)
   const burstUntil = useRef(0)
   const mood = useRef({ progress, overdue })
   const redraw = useRef(() => {})
@@ -28,12 +33,30 @@ export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: 
   useEffect(() => {
     if (!cheer) return
     burstUntil.current = performance.now() + BURST
-    ref.current?.animate([{ filter: "brightness(2)" }, { filter: "brightness(1)" }], { duration: BURST, easing: "ease-out" })
+    for (const c of [ref.current, live.current]) c?.animate([{ filter: "brightness(2)" }, { filter: "brightness(1)" }], { duration: BURST, easing: "ease-out" })
   }, [cheer])
 
+  // Playback speed: livelier as the day fills up, and a burst after each task done.
+  const pace = () => {
+    const burst = Math.max(0, burstUntil.current - performance.now()) / BURST
+    return (0.45 + 0.8 * mood.current.progress) * (1 + 2.5 * burst)
+  }
+  const { style, colors } = item(scene) ?? {}
+
+  // Vector scenes: gtfo-engine draws in the scene's colours, the alert colour when overdue.
   useEffect(() => {
-    const colors = item(scene)?.colors
-    if (!colors) return
+    const make = LIVE[scene]
+    if (!colors || !make) return
+    const canvas = live.current!
+    const alert = getComputedStyle(canvas).getPropertyValue("--alert-rgb").trim()
+    const draw = make({ fg: hex(colors[0]), accent: overdue ? alert : hex(colors[1]) })
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const surface = createSurface(canvas, f => draw(f, still ? 3 : f.dt * pace()), { loop: !still, fps: 30, maxDpr: 1.5 })
+    return () => surface.destroy()
+  }, [scene, overdue])
+
+  useEffect(() => {
+    if (!colors || style === "vector") return
     const canvas = ref.current!
     const ctx = canvas.getContext("2d")!
     let anim: Asca | null = null, timer = 0, stopped = false
@@ -86,9 +109,7 @@ export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: 
     function tick() {
       if (stopped || !anim) return
       if (document.visibilityState === "visible") cells(anim.next())
-      const burst = Math.max(0, burstUntil.current - performance.now()) / BURST
-      const speed = (0.45 + 0.8 * mood.current.progress) * (1 + 2.5 * burst)
-      timer = window.setTimeout(tick, 1000 / (anim.fps * speed))
+      timer = window.setTimeout(tick, 1000 / (anim.fps * pace()))
     }
 
     load(scene).then(a => {
@@ -109,5 +130,8 @@ export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: 
     }
   }, [scene])
 
-  return <canvas ref={ref} className="scene" aria-hidden="true" />
+  return <>
+    <canvas ref={ref} className="scene" aria-hidden="true" />
+    {LIVE[scene] && <canvas key={scene} ref={live} className="scene" style={{ opacity: 0.4 + 0.6 * progress }} aria-hidden="true" />}
+  </>
 }
