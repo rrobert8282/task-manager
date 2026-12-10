@@ -10,6 +10,7 @@ import {
 type Palette = { fg: string; accent: string }
 export type Live = (f: Frame, dt: number) => void
 
+const BRIGHT = { edgeAlpha: 0.9, nodeAlpha: 1 }, RING = { ringAlpha: 2.3 } // the engine defaults, +80%
 const lens = perspective((32 * Math.PI) / 180, 1, 0.1, 40)
 const BOOT = 2.6
 
@@ -71,7 +72,7 @@ function grid(p: Palette): Live {
 
 // A turning graph with pulses, ring, frame and a leader that visits `labels` (groups 1..n) in turn.
 function scan(graph: Graph, p: Palette, o: { eye: [number, number, number]; size: number; top?: number; labels: string[]; cycle: number }): Live {
-  const renderer = new GraphRenderer(graph, p), pulses = new Pulses(graph, mulberry32(99)), overlay = new Overlay(p)
+  const renderer = new GraphRenderer(graph, p, BRIGHT), pulses = new Pulses(graph, mulberry32(99)), overlay = new Overlay(p, RING)
   let time = 0, yaw = -1.25, focus = 0
   return (f, dt) => {
     time += dt
@@ -102,9 +103,9 @@ const MOONS = [[1.8, 0.35, 0.16], [1.8, -0.22, 0.1]] // orbit radius, speed (rad
 
 function cluster(p: Palette): Live {
   const planet = graphOf(SPHERE, 3, 40, 0.42), moon = graphOf(SPHERE, 5, 10, 0.9)
-  const planets = BODIES.map(() => new GraphRenderer(planet, p)), moons = MOONS.map(() => new GraphRenderer(moon, p))
+  const planets = BODIES.map(() => new GraphRenderer(planet, p, BRIGHT)), moons = MOONS.map(() => new GraphRenderer(moon, p, BRIGHT))
   const pulses = new Pulses(planet, mulberry32(9), { max: 24 })
-  const overlay = new Overlay(p, { ringY: 0, ringR: 1.8 })
+  const overlay = new Overlay(p, { ...RING, ringY: 0, ringR: 1.8 })
   let time = 0
   return (f, dt) => {
     time += dt

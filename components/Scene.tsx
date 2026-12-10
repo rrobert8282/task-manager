@@ -19,6 +19,8 @@ const load = (key: string) => {
 }
 
 const BURST = 2500
+const GLOW = 1.8 // overall brightness: phones in dim light need it
+const light = (progress: number) => Math.min(1, GLOW * (0.4 + 0.6 * progress))
 const hex = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(", ")
 
 export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: string; progress: number; overdue: boolean; cheer?: number }) {
@@ -93,14 +95,14 @@ export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: 
     }
 
     function cells(list: Iterable<number>) {
-      const a = anim!, top = a.ramp.length - 1, light = 0.4 + 0.6 * mood.current.progress
+      const a = anim!, top = a.ramp.length - 1, glow = light(mood.current.progress)
       ctx.fillStyle = tint
       for (const i of list) {
         const x = ox + (i % a.cols) * cell, y = oy + Math.floor(i / a.cols) * cell * 2
         ctx.clearRect(x, y, cell, cell * 2)
         const g = a.grid[i]
         if (g === 0 || g > top) continue
-        ctx.globalAlpha = light * (0.35 + 0.65 * g / top)
+        ctx.globalAlpha = Math.min(1, glow * (0.6 + 0.4 * g / top))
         ctx.fillText(a.ramp[g], x, y)
       }
       ctx.globalAlpha = 1
@@ -132,6 +134,6 @@ export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: 
 
   return <>
     <canvas ref={ref} className="scene" aria-hidden="true" />
-    {LIVE[scene] && <canvas key={scene} ref={live} className="scene" style={{ opacity: 0.4 + 0.6 * progress }} aria-hidden="true" />}
+    {LIVE[scene] && <canvas key={scene} ref={live} className="scene" style={{ opacity: light(progress) }} aria-hidden="true" />}
   </>
 }
