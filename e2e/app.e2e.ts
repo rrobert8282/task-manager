@@ -79,9 +79,10 @@ test("buddies see shared tasks", async ({ browser }) => {
   const code = (await a.page.locator("button[title=copy]").textContent())!.trim()
   await b.page.getByPlaceholder("paste a code").fill(code)
   await b.page.getByRole("button", { name: "[ link ]" }).click()
-  await expect(b.page.getByText(a.name, { exact: false }).first()).toBeVisible()
+  await expect(b.page.getByRole("heading", { name: new RegExp(`link // ${a.name}`) })).toBeVisible()
 
-  await a.page.reload()
+  await a.page.reload() // Ann learns of the link on her next sync
+  await expect(a.page.getByRole("heading", { name: new RegExp(`link // ${b.name}`) })).toBeVisible()
   await addTask(a.page, "paint the fence", "new shared task")
   await expect(row(b.page, "paint the fence")).toBeVisible({ timeout: 40_000 }) // within one poll
 })

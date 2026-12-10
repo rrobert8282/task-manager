@@ -68,8 +68,17 @@ let running: Promise<void> | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 let failures = 0
 let lost = false
+let again = false
 
-export const sync = () => (running ??= send().finally(() => { running = null }))
+// One request at a time. Asked again meanwhile (say, right after linking a buddy),
+// it runs once more afterwards so the answer reflects the change.
+export function sync(): Promise<void> {
+  if (running) { again = true; return running }
+  return running = send().finally(() => {
+    running = null
+    if (again) { again = false; sync() }
+  })
+}
 
 // Hidden apps only keep retrying unsent edits; they don't poll.
 function later(ms: number) {
