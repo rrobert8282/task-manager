@@ -23,8 +23,10 @@ export const CATALOG: Item[] = [
   { key: "aurora", kind: "scene", name: "Aurora", cost: 150, colors: ["#b48cff", "#4dffa6"] },
   { key: "space", kind: "scene", name: "Space", cost: 100, colors: ["#c8d4ff", "#ffb86b"] },
   { key: "cluster", kind: "scene", name: "Cluster", cost: 140, colors: ["#9ab8ff", "#ff7ad9"] },
-  { key: "orbit", kind: "scene", name: "Orbit", cost: 140, colors: ["#ffe08a", "#7aa8ff"] },
   { key: "grid", kind: "scene", name: "Grid", cost: 160, colors: ["#7af0ff", "#b06bff"] },
+  { key: "field", kind: "scene", name: "Field", cost: 130, colors: ["#4dffd2", "#7a5cff"] },
+  { key: "ship", kind: "scene", name: "Ship", cost: 160, colors: ["#9fe8ff", "#ff8a3d"] },
+  { key: "brain", kind: "scene", name: "Brain", cost: 180, colors: ["#ffb34d", "#4de8ff"] },
   { key: "off", kind: "scene", name: "Off", cost: 0 },
 ]
 

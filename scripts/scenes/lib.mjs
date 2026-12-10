@@ -88,3 +88,23 @@ export function comet(c, t, { from, to, start, end, tail = 60, v = 1 }) {
   c.dot(x, y, 2.2, v * fade)
   for (let s = 2; s < tail; s += 1.5) c.dot(x - ux * s, y - uy * s + Math.sin(s * 0.2) * s * 0.03, 1.2 + s * 0.02, v * fade * 0.5 * (1 - s / tail))
 }
+
+// 3D → screen: turn about y (yaw), tilt about x (pitch), then perspective.
+// Returns [x, y, depth] with depth 0 (near) .. 1 (far), for fading the back.
+export function camera({ cx, cy, scale, yaw = 0, pitch = 0, dist = 4 }) {
+  const cy_ = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch)
+  return (x, y, z) => {
+    const x1 = x * cy_ + z * sy, z1 = -x * sy + z * cy_
+    const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp
+    const k = dist / (dist - z2)
+    return [cx + x1 * k * scale, cy - y2 * k * scale, Math.min(1, Math.max(0, (1 - z2) / 2))]
+  }
+}
+
+// gtfo frame brackets: four corner ticks around a box.
+export function brackets(c, x0, y0, x1, y1, len, v) {
+  for (const [x, y, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x1, y1, -1, -1], [x0, y1, 1, -1]]) {
+    c.line(x, y, x + dx * len, y, 1.1, v)
+    c.line(x, y, x, y + dy * len * 0.6, 1.1, v)
+  }
+}
