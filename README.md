@@ -29,12 +29,12 @@ vendor/       gtfo-engine (canvas charts)
 ## Develop
 
 ```bash
-cp .env.example .env.local   # fill in DATABASE_URL (a Neon branch) and SECRET_KEY
 npm install
-export $(grep -v "^#" .env.local | xargs) && npm run migrate
-npm run dev                  # http://localhost:3000
-npm test                     # runs against an in-memory Postgres (PGlite), no setup
+npm run dev     # http://localhost:3000
+npm test        # in-memory Postgres, no setup
 ```
+
+Without `DATABASE_URL`, dev runs on a local Postgres saved in `.pglite/` (delete it to start over). To work against Neon, put `DATABASE_URL` and `SECRET_KEY` in `.env.local` and migrate with `export $(grep -v "^#" .env.local | xargs) && npm run migrate`.
 
 ## Deploy
 

@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite"
-import { readFileSync, readdirSync } from "node:fs"
 import { beforeAll, describe, expect, it } from "vitest"
 import { one, setRunner, sql } from "@/server/db"
+import { migrate, pgliteRunner } from "@/server/local-db"
 import { buy, equip } from "@/server/store"
 import { sync } from "@/server/sync"
 import type { NewTask } from "@/shared/types"
@@ -10,13 +10,8 @@ const pg = new PGlite()
 let alice: number, bob: number
 
 beforeAll(async () => {
-  const dir = new URL("../db/migrations/", import.meta.url)
-  for (const name of readdirSync(dir).sort()) await pg.exec(readFileSync(new URL(name, dir), "utf8"))
-  setRunner(queries => pg.transaction(async tx => {
-    const out = []
-    for (const q of queries) out.push((await tx.query(q.text, q.params)).rows as any[])
-    return out
-  }))
+  await migrate(pg)
+  setRunner(pgliteRunner(pg))
   const users = await one(sql`INSERT INTO users (email, username) VALUES ('a@x', 'alice'), ('b@x', 'bob') RETURNING id`)
   ;[alice, bob] = users.map(u => u.id)
   await one(sql`INSERT INTO app_state (user_id) VALUES (${alice}), (${bob})`)

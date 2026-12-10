@@ -19,7 +19,8 @@ export function route(fn: (req: Request) => Promise<unknown>) {
   }
 }
 
-const key = () => new TextEncoder().encode(process.env.SECRET_KEY || fail(500, "SECRET_KEY is not set"))
+const dev = process.env.NODE_ENV !== "production"
+const key = () => new TextEncoder().encode(process.env.SECRET_KEY || (dev ? "dev-only" : fail(500, "SECRET_KEY is not set")))
 
 export const signToken = (userId: number) =>
   new SignJWT().setProtectedHeader({ alg: "HS256" }).setSubject(String(userId)).setExpirationTime("30d").sign(key())

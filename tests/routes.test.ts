@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite"
-import { readFileSync, readdirSync } from "node:fs"
 import { beforeAll, expect, it } from "vitest"
 import { setRunner } from "@/server/db"
+import { migrate, pgliteRunner } from "@/server/local-db"
 import * as login from "@/app/api/auth/login/route"
 import * as register from "@/app/api/auth/register/route"
 import * as sync from "@/app/api/sync/route"
@@ -9,13 +9,8 @@ import * as sync from "@/app/api/sync/route"
 beforeAll(async () => {
   process.env.SECRET_KEY = "test"
   const pg = new PGlite()
-  const dir = new URL("../db/migrations/", import.meta.url)
-  for (const name of readdirSync(dir).sort()) await pg.exec(readFileSync(new URL(name, dir), "utf8"))
-  setRunner(queries => pg.transaction(async tx => {
-    const out = []
-    for (const q of queries) out.push((await tx.query(q.text, q.params)).rows as any[])
-    return out
-  }))
+  await migrate(pg)
+  setRunner(pgliteRunner(pg))
 })
 
 const post = (handler: (r: Request) => Promise<Response>, body: unknown, token?: string) =>

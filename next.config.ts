@@ -8,6 +8,7 @@ const config: NextConfig = {
   output: mobile ? "export" : undefined,
   pageExtensions: mobile ? ["tsx"] : ["tsx", "ts"],
   images: { unoptimized: true },
+  serverExternalPackages: ["@electric-sql/pglite"], // dev-only local database
   // The app calls the API from another origin on Android.
   headers: mobile ? undefined : async () => {
     return [{
