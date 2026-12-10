@@ -13,4 +13,8 @@
   .hud-main { grid-template-columns: 1fr; }
   .hud-main > .lane:last-child { grid-column: auto; }
   .hud-foot { flex-direction: column; align-items: stretch; }
+
+  /* Store open: the HUD steps aside and the scene rises into the half above the sheet */
+  .app[data-store] .hud { visibility: hidden; }
+  .app[data-store] .scene { transform: translateY(-24vh); transition: transform 0.35s var(--ease); }
 }

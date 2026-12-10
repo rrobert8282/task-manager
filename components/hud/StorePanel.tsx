@@ -36,12 +36,12 @@ export default function StorePanel({ state, onPreview, onClose }: Props) {
     <aside className="store" onKeyDown={e => e.key === "Escape" && onClose()}>
       <h2 className="head"><span>store <span className="dim">//</span> <span className="accent num">{state.coins}c</span></span>
         <button className="cmd" onClick={onClose} autoFocus>[ close ]</button></h2>
-      <p className="dim">10c per task done, once per period. needs a link.</p>
-      {message && <p className="alert">! {message}</p>}
+      {/* one fixed-height line, so a message never shifts the list under the pointer */}
+      <p className={`note ${message ? "alert" : "dim"}`}>{message ? `! ${message}` : "10c per task done, once per period. needs a link."}</p>
       {KINDS.map(kind => (
         <section key={kind}>
           <h3 className="head"><span>{kind}</span></h3>
-          <ol onMouseLeave={() => onPreview(null)}>
+          <ol onPointerLeave={e => e.pointerType === "mouse" && onPreview(null)}>
             {CATALOG.filter(it => it.kind === kind).map((it, i) => {
               const owned = it.cost === 0 || state.owned.includes(it.key)
               const on = current[kind] === it.key
@@ -50,7 +50,7 @@ export default function StorePanel({ state, onPreview, onClose }: Props) {
               return (
                 <li key={it.key}>
                   <button className="row" data-on={on || undefined} data-locked={locked || undefined} data-picked={picked === it.key || undefined}
-                    onMouseEnter={() => onPreview(it)} onFocus={() => onPreview(it)} onClick={() => choose(it)}>
+                    onPointerEnter={e => e.pointerType === "mouse" && onPreview(it)} onFocus={() => onPreview(it)} onClick={() => choose(it)}>
                     <span className="num dim">{String(i + 1).padStart(2, "0")}</span>
                     <span className="sep">//</span>
                     <span>{it.name}</span>

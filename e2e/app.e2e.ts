@@ -95,4 +95,8 @@ test("store previews and equips", async ({ browser }) => {
   if (test.info().project.name === "phone") await ice.click() // first tap previews
   await expect(ice.getByText("active")).toBeVisible()
   await expect(page.locator("html")).toHaveAttribute("data-theme", "ice")
+
+  // Picking a scene previews it (on phones the first tap, without buying)
+  await page.locator(".store .row", { hasText: "reef" }).click()
+  await expect(page.locator(".readout dd", { hasText: "//" }).last()).toHaveText("// Reef")
 })

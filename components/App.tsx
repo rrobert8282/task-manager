@@ -44,7 +44,7 @@ export default function App() {
   const signal = status === "offline" ? "offline" : outbox.length ? "pending" : "ok"
 
   return (
-    <div className="app" data-signal={signal}>
+    <div className="app" data-signal={signal} data-store={storeOpen || undefined}>
       <Scene scene={shown.scene} progress={progress} overdue={overdue} cheer={app.cheers} />
       <main className="hud">
         <TopBar user={session.user.username} coins={snapshot?.state.coins} status={status} pending={outbox.length}

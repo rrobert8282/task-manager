@@ -5,16 +5,17 @@
   animation: slide 0.35s var(--ease) both;
 }
 .store p { margin: 0; }
+.store .note { min-height: 3em; }
 .store ol { list-style: none; margin: 0; padding: 0; }
-.store .row {
-  all: unset; box-sizing: border-box; width: 100%; min-height: var(--tap); cursor: pointer;
-  display: grid; grid-template-columns: 24px 28px auto 1fr auto; align-items: center; color: var(--fg);
-  transition: padding-left 0.3s var(--ease);
-}
+.store .row { width: 100%; color: var(--fg); }
 .store .row:hover, .store .row:focus-visible, .store .row[data-picked] { padding-left: 8px; }
 .store .row[data-on] { cursor: default; }
 .store .row[data-locked] { color: var(--dim); }
 .store .row[data-picked] { color: var(--accent); }
-.store .sep { color: var(--faint); }
-.store .rule { height: 1px; margin: 0 10px; background: currentColor; opacity: 0.25; }
 @keyframes slide { from { transform: translateX(24px); opacity: 0; } }
+
+/* Phones: a bottom sheet, so what you pick shows above it */
+@media (max-width: 899px) {
+  .store { top: auto; width: 100%; height: 50vh; border-left: 0; border-top: 1px solid var(--faint); animation-name: rise; }
+}
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }

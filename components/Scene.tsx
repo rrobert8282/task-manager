@@ -40,17 +40,17 @@ export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: 
     let cell = 0, ox = 0, oy = 0, tint: CanvasGradient
 
     // Fit the grid's height to the screen (cells are 1:2); the black field hides the sides.
-    // Narrow screens crop the sides, keeping the subject (right of centre) in view.
+    // Phones show at least 60% of the width, cropped around the subject (right of centre).
     function layout() {
       if (!anim) return
       const dpr = Math.min(devicePixelRatio, 1.5)
       canvas.width = innerWidth * dpr
       canvas.height = innerHeight * dpr
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      cell = innerHeight / anim.rows / 2
+      cell = Math.min(innerHeight / anim.rows / 2, innerWidth / anim.cols / 0.6)
       const anchor = cell * anim.cols > innerWidth ? 0.62 : 0.5
       ox = innerWidth / 2 - cell * anim.cols * anchor
-      oy = 0
+      oy = (innerHeight - cell * 2 * anim.rows) / 2
       ctx.font = `${cell * 1.7}px "JetBrains Mono", ui-monospace, monospace`
       ctx.textBaseline = "top"
       full()
