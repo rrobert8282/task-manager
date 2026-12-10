@@ -126,6 +126,7 @@ export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: 
     resized.observe(canvas)
     return () => {
       stopped = true
+      redraw.current = () => {} // or the next progress change repaints this scene's last frame
       clearTimeout(timer)
       resized.disconnect()
       ctx.clearRect(0, 0, canvas.width, canvas.height)

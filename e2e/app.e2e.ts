@@ -100,3 +100,20 @@ test("store previews and equips", async ({ browser }) => {
   await page.locator(".store .row", { hasText: "reef" }).click()
   await expect(page.locator(".readout dd", { hasText: "//" }).last()).toHaveText("// Reef")
 })
+
+test("switching the scene off leaves no frozen frame behind", async ({ browser }) => {
+  const { page } = await signUp(browser, "off")
+  await page.getByRole("button", { name: "[ store ]" }).click()
+  const off = page.locator(".store .row", { hasText: "off" })
+  await off.click()
+  if (test.info().project.name === "phone") await off.click()
+  await expect(off.getByText("active")).toBeVisible()
+  await page.getByRole("button", { name: /close/ }).click()
+
+  await addTask(page, "progress moves") // the day's progress changes, which redraws the scene
+  await row(page, "progress moves").locator("button.main").click()
+  await expect(row(page, "progress moves").getByText("done")).toBeVisible()
+  const drawn = await page.locator("canvas.scene").first().evaluate((c: HTMLCanvasElement) =>
+    c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))
+  expect(drawn).toBe(false)
+})
