@@ -1,0 +1,21 @@
+{
+  "name": "gtfo-engine",
+  "version": "0.6.0",
+  "private": true,
+  "type": "module",
+  "description": "Vector/holographic UI engine: hand-written 3D math, Canvas 2D primitives, graph renderer, live traces. No dependencies, no build step.",
+  "main": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "types"
+  ],
+  "sideEffects": false
+}

@@ -1,16 +1,18 @@
-# Python
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.vercel
+.DS_Store
+
+# old stack, kept until it is removed
 venv/
 __pycache__/
 *.pyc
 *.db
-.env
-.env.*
-!.env.example
-
-# Node
-node_modules/
 frontend/node_modules/
 frontend/dist/
-
-# OS
-.DS_Store
