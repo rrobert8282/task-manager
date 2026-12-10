@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { getState, signOut, type Status } from "@/client/store"
+import { signOut, type Status } from "@/client/store"
 import StatusTag from "../StatusTag"
 import "./TopBar.css"
 
@@ -15,8 +15,7 @@ export default function TopBar({ user, coins, status, pending, overdue, onStore 
   }, [])
 
   function exit() {
-    const n = getState().outbox.length
-    if (!n || confirm(`${n} change(s) are not synced yet and will be lost. Sign out?`)) signOut()
+    if (!pending || confirm(`${pending} change(s) are not synced yet and will be lost. Sign out?`)) signOut()
   }
 
   return (

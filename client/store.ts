@@ -12,7 +12,6 @@ export type AppState = {
   snapshot: Snapshot | null
   outbox: Op[]
   status: Status
-  lastSync: number | null
   feed: FeedLine[] // this session only
   cheers: number   // counts tasks completed this session; the scene reacts to each
 }
@@ -25,13 +24,13 @@ let state: AppState | null = null
 function load(): AppState {
   const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}")
   setToken(saved.session?.token ?? null)
-  return { session: null, snapshot: null, outbox: [], lastSync: null, ...saved, status: "syncing", feed: [], cheers: 0 }
+  return { session: null, snapshot: null, outbox: [], ...saved, status: "syncing", feed: [], cheers: 0 }
 }
 
 function set(patch: Partial<AppState>) {
   state = { ...getState(), ...patch }
-  const { session, snapshot, outbox, lastSync } = state
-  localStorage.setItem(KEY, JSON.stringify({ session, snapshot, outbox, lastSync }))
+  const { session, snapshot, outbox } = state
+  localStorage.setItem(KEY, JSON.stringify({ session, snapshot, outbox }))
   listeners.forEach(fn => fn())
 }
 
@@ -100,7 +99,7 @@ async function send() {
     lost = false
     buddyNews(before.snapshot, snapshot)
     // Only ops were appended meanwhile, so the sent ones are the first outbox.length.
-    set({ session: { token, user: res.user }, snapshot, outbox: getState().outbox.slice(outbox.length), status: "synced", lastSync: Date.now() })
+    set({ session: { token, user: res.user }, snapshot, outbox: getState().outbox.slice(outbox.length), status: "synced" })
     failures = 0
     later(getState().outbox.length ? 0 : POLL)
   } catch (e) {
@@ -155,14 +154,14 @@ export function removeTask(id: string) {
 
 export function signIn(session: { token: string; user: User }) {
   setToken(session.token)
-  set({ session, snapshot: null, outbox: [], lastSync: null, feed: [] })
+  set({ session, snapshot: null, outbox: [], feed: [] })
   sync()
 }
 
 export function signOut() {
   setToken(null)
   clearTimeout(timer)
-  set({ session: null, snapshot: null, outbox: [], lastSync: null })
+  set({ session: null, snapshot: null, outbox: [] })
 }
 
 export const setStoreState = (s: State) => {

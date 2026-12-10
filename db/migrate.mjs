@@ -6,7 +6,7 @@ import { readdir, readFile } from "node:fs/promises"
 const sql = neon(process.env.DATABASE_URL)
 const dir = new URL("./migrations/", import.meta.url)
 
-export const statements = (text) =>
+const statements = (text) =>
   text.split("\n").filter(line => !line.startsWith("--")).join("\n")
     .split(/;\s*$/m).map(s => s.trim()).filter(Boolean)
 

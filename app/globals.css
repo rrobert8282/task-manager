@@ -22,7 +22,7 @@
 }
 
 :root {
-  --mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   --edge: clamp(16px, 3vw, 40px);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --tap: 36px;
@@ -69,6 +69,22 @@ input::placeholder { color: var(--dim); text-transform: uppercase; letter-spacin
 }
 .head::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 32px; height: 1px; background: var(--accent); }
 
+/* Menu row (gtfo-ui): "01 // NAME ───── STATE". Tasks and the store build on it. */
+.row {
+  all: unset; box-sizing: border-box; position: relative; min-width: 0; min-height: var(--tap); cursor: pointer;
+  display: grid; grid-template-columns: 24px 28px auto 1fr auto; align-items: center;
+  transition: color 0.2s, padding-left 0.3s var(--ease);
+}
+.row:disabled { cursor: default; }
+.row .sep { color: var(--faint); }
+.row .rule { height: 1px; margin: 0 10px; background: currentColor; opacity: 0.25; }
+
+/* Brand mark: the blinking accent square */
+.brand .mark {
+  display: inline-block; width: 7px; height: 7px; margin-right: 12px; vertical-align: 1px;
+  background: var(--accent); animation: blink 2.4s steps(1) infinite;
+}
+
 /* Boot: staggered flicker-in, delay from --i (gtfo-ui) */
 .boot { animation: boot 0.9s var(--ease) both; animation-delay: calc(var(--i, 0) * 80ms + 150ms); }
 @keyframes boot {
@@ -80,4 +96,5 @@ input::placeholder { color: var(--dim); text-transform: uppercase; letter-spacin
   100% { opacity: 1; transform: none; }
 }
 @keyframes blink { 50% { opacity: 0.2; } }
+@keyframes line-in { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { .boot { animation: none; } }

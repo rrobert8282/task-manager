@@ -1,0 +1,4 @@
+.g-meter { display: flex; gap: 2px; height: 6px; }
+.g-meter i { flex: 1; background: var(--faint); }
+.g-meter i[data-on] { background: var(--accent); }
+.g-canvas { display: block; width: 100%; }

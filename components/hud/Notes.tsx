@@ -31,9 +31,9 @@ export default function Notes({ task, canWrite }: { task: string; canWrite: bool
       {notes.filter(n => n.text).map(n => <p key={n.id}>“{n.text}”</p>)}
       {canWrite && (
         <>
-          <p>{EMOJIS.map(e => <button key={e} className="cmd" style={{ padding: "0 4px" }} onClick={() => post({ emoji: e })}>{e}</button>)}</p>
+          <p>{EMOJIS.map(e => <button key={e} className="cmd emoji" onClick={() => post({ emoji: e })}>{e}</button>)}</p>
           <form onSubmit={e => { e.preventDefault(); if (text.trim()) post({ text }) }}>
-            <input maxLength={200} placeholder="leave a note ↵" value={text} onChange={e => setText(e.target.value)} style={{ width: "100%" }} />
+            <input maxLength={200} placeholder="leave a note ↵" value={text} onChange={e => setText(e.target.value)} />
           </form>
         </>
       )}

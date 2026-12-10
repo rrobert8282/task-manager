@@ -1,8 +1,9 @@
 "use client"
 
-// Pieces adapted from the GTFO UI (roboarm/gtfo). Styles: hud/Readout.css.
+// Pieces adapted from gtfo-ui: a segmented meter and a canvas drawn by gtfo-engine.
 import { createSurface, type Frame } from "gtfo-engine"
 import { useEffect, useRef } from "react"
+import "./gtfo.css"
 
 export function Meter({ value, segments = 10 }: { value: number; segments?: number }) {
   const on = Math.round(Math.max(0, Math.min(1, value)) * segments)

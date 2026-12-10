@@ -12,11 +12,3 @@ next-env.d.ts
 test-results/
 playwright-report/
 .DS_Store
-
-# old stack, kept until it is removed
-venv/
-__pycache__/
-*.pyc
-*.db
-frontend/node_modules/
-frontend/dist/

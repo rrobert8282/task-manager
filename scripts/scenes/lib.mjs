@@ -2,19 +2,10 @@
 // A scene exports `frames` and `draw(t, c)` with t in 0..1 over the loop; every
 // motion has a period that divides the loop, so playback loops seamlessly.
 
-export const COLS = 100, ROWS = 42
+export const COLS = 100, ROWS = 42 // bake.sh passes the same sizes to asca_convert
 export const W = COLS * 4, H = ROWS * 8 // 4x8 analysis pixels per cell
-export const FPS = 12
 export const TAU = Math.PI * 2
-
-export function rng(seed) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
+export { mulberry32 as rng } from "gtfo-engine"
 
 export const wrap = (v, size) => ((v % size) + size) % size
 
@@ -55,7 +46,7 @@ export function canvas() {
   }
 
   const bytes = () => Uint8Array.from(px, v => Math.min(255, Math.max(0, v * 255)))
-  return { px, add, set, dot, line, hline, disc, bytes }
+  return { add, set, dot, line, hline, disc, bytes }
 }
 
 // A banded, lit sphere turning `turns` times per loop (planets).

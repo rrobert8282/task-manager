@@ -7,6 +7,5 @@
 .feed li:nth-last-child(n + 6) { opacity: 0.3; }
 .feed li[data-tone="accent"] .m { color: var(--accent); }
 .feed li[data-tone="alert"] .m { color: var(--alert); }
-@keyframes line-in { from { opacity: 0; transform: translateY(4px); } }
 
 @media (max-width: 899px) { .feed li:nth-last-child(n + 4) { display: none; } }

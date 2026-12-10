@@ -17,14 +17,17 @@ Tasks with coins, a theme store and a buddy to share with. Works offline on the 
 - **Store.** It sells palettes and scenes (`shared/catalog.ts`). Coins come from completed tasks.
 
 ```
-app/          page, layout, styles, and app/api/* route handlers
-server/       db (Neon, plain SQL), auth, sync, store
-client/       api (fetch + timeout), outbox, store (state + sync loop)
-components/   App (layout), Scene (ASCII player), hud/* modules, each with its own CSS
-shared/       types and the store catalog
-db/           SQL migrations + migrate.mjs
-android/      Capacitor project
-vendor/       gtfo-engine (canvas charts)
+app/            page, layout, global styles, and app/api/* route handlers
+server/         db (plain SQL), auth, sync, store
+client/         api (fetch + timeout), outbox, store (state + sync loop), asca (scene decoder)
+components/     App (layout), Scene (ASCII player), Login, small shared pieces
+components/hud/ the HUD modules, each with its own CSS
+shared/         types and the store catalog
+db/             SQL migrations + migrate.mjs
+scripts/        scene generators, delete-user
+tests/, e2e/    unit and API tests (vitest), browser tests (Playwright)
+android/        Capacitor project
+vendor/         gtfo-engine: charts, and the geometry behind the brain scene
 ```
 
 ## Develop
@@ -35,7 +38,9 @@ npm run dev     # http://localhost:3000
 npm test        # in-memory Postgres, no setup
 ```
 
-Without `DATABASE_URL`, dev runs on a local Postgres saved in `.pglite/` (delete it to start over). To work against Neon, put `DATABASE_URL` and `SECRET_KEY` in `.env.local` and migrate with `export $(grep -v "^#" .env.local | xargs) && npm run migrate`.
+Without `DATABASE_URL`, dev runs on a local Postgres saved in `.pglite/` (delete it to start over). To work against a Neon branch, put `DATABASE_URL` and `SECRET_KEY` in `.env.local` and migrate it with `node --env-file=.env.local db/migrate.mjs`.
+
+Keep production's URL out of `.env.local` and `.env.production.local`: Next.js loads those files by itself.
 
 ## Deploy
 
@@ -44,7 +49,7 @@ On Vercel, set the root directory to the repo root and add these env vars:
 - `SECRET_KEY`
 - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (optional)
 
-Run `npm run migrate` against the database before deploying a version that adds a migration.
+Before deploying a version that adds a migration, run it on the database: try it on a Neon branch first, then `DATABASE_URL=... npm run migrate`.
 
 ## Android
 
@@ -55,7 +60,7 @@ NEXT_PUBLIC_API_URL=https://task-manager-ten-umber.vercel.app npm run build:andr
 cd android && ./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Icon and splash source: `resources/icon.png` (`npx capacitor-assets generate --android`).
+The icon is drawn in `public/icon.svg`. Android uses the same art as a vector (`res/drawable/ic_launcher_foreground.xml`) with PNGs for older phones.
 
 ## Tests
 

@@ -56,7 +56,7 @@ function Row({ n, task, mine, editable, who }: { n: number; task: ViewTask; mine
   return (
     <li className="task" data-done={task.done || undefined}>
       <div className="line">
-        <button className="main" disabled={!editable} onClick={() => setDone(task.id, !task.done)}
+        <button className="row main" disabled={!editable} onClick={() => setDone(task.id, !task.done)}
           aria-label={`${task.title}: mark ${task.done ? "open" : "done"}`}>
           <span className="idx num">{String(n).padStart(2, "0")}</span>
           <span className="sep">//</span>
