@@ -34,3 +34,11 @@ export type Snapshot = {
 }
 
 export type SyncResponse = Snapshot & { token: string }
+
+// What the API puts in { error }. The client shows each in the user's language (client/i18n).
+export type ErrorCode =
+  | "server" | "bad_request" | "signed_out" | "session_expired" | "no_account"
+  | "register_fields" | "email_taken" | "bad_login"
+  | "google_off" | "google_invalid" | "google_no_email"
+  | "has_buddy" | "bad_code" | "empty_note" | "not_buddy_task"
+  | "no_item" | "no_coins" | "not_owned"

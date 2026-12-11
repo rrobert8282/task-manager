@@ -22,7 +22,7 @@ const post = (handler: (r: Request) => Promise<Response>, body: unknown, token?:
 it("registers, signs in, and syncs with the token", async () => {
   const reg = await post(register.POST, { email: "a@x.io", password: "secret1", username: "ana" })
   expect(reg.status).toBe(200)
-  expect((await post(login.POST, { email: "a@x.io", password: "wrong" })).status).toBe(401)
+  expect(await post(login.POST, { email: "a@x.io", password: "wrong" })).toEqual({ status: 401, data: { error: "bad_login" } })
   const { data } = await post(login.POST, { email: "a@x.io", password: "secret1" })
   const res = await post(sync.POST, { today: "2026-12-01", ops: [] }, data.token)
   expect(res.data).toMatchObject({ user: { username: "ana" }, buddy: null, tasks: [], state: { coins: 100, owned: [] } })

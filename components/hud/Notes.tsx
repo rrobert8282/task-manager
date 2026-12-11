@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { api } from "@/client/api"
+import { useT } from "@/client/settings"
 
 const EMOJIS = ["👍", "🔥", "❤️", "💪", "🎉", "⭐"]
 type Comment = { id: number; emoji: string | null; text: string | null }
@@ -11,6 +12,7 @@ export default function Notes({ task, canWrite }: { task: string; canWrite: bool
   const [notes, setNotes] = useState<Comment[] | null>(null)
   const [text, setText] = useState("")
   const path = `/comments?task=${encodeURIComponent(task)}`
+  const t = useT().notes
 
   const load = () => api<Comment[]>(path).then(setNotes, () => setNotes(null))
   useEffect(() => { load() }, [task])
@@ -21,7 +23,7 @@ export default function Notes({ task, canWrite }: { task: string; canWrite: bool
     load()
   }
 
-  if (!notes) return <p className="dim">notes need a link</p>
+  if (!notes) return <p className="dim">{t.offline}</p>
   const counts: Record<string, number> = {}
   for (const n of notes) if (n.emoji) counts[n.emoji] = (counts[n.emoji] ?? 0) + 1
 
@@ -33,7 +35,7 @@ export default function Notes({ task, canWrite }: { task: string; canWrite: bool
         <>
           <p>{EMOJIS.map(e => <button key={e} className="cmd emoji" onClick={() => post({ emoji: e })}>{e}</button>)}</p>
           <form onSubmit={e => { e.preventDefault(); if (text.trim()) post({ text }) }}>
-            <input maxLength={200} placeholder="leave a note ↵" value={text} onChange={e => setText(e.target.value)} />
+            <input maxLength={200} placeholder={t.leave} value={text} onChange={e => setText(e.target.value)} />
           </form>
         </>
       )}

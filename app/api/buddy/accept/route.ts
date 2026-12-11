@@ -12,5 +12,5 @@ export const POST = route(async req => {
       RETURNING sender_id
     )
     INSERT INTO buddy_link (user_a_id, user_b_id) SELECT sender_id, ${me} FROM invite RETURNING id`)
-  return linked ? { ok: true } : fail(400, "Invalid code, or one of you already has a buddy")
+  return linked ? { ok: true } : fail(400, "bad_code")
 })

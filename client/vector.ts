@@ -6,8 +6,10 @@ import {
   nearestEdges, perspective, rotationY, sampleEllipsoids, scaling, sweepOrder, translation,
   type Ellipsoid, type Frame, type Graph,
 } from "gtfo-engine"
+import en from "./i18n/en"
 
 type Palette = { fg: string; accent: string }
+type Words = typeof en.scene // the overlay's labels, in the user's language
 export type Live = (f: Frame, dt: number) => void
 
 const BRIGHT = { edgeAlpha: 0.9, nodeAlpha: 1 }, RING = { ringAlpha: 2.3 } // the engine defaults, +80%
@@ -33,7 +35,6 @@ function graphOf(shapes: Ellipsoid[], seed: number, density: number, radius: num
 }
 
 // ── Brain: gtfo-ui's cortex map. Regions light up one at a time with a labelled leader.
-const REGIONS = ["", "FRONTAL", "PARIETAL", "OCCIPITAL", "TEMPORAL", "CEREBELLUM", "STEM"]
 const cortex = (_x: number, y: number, z: number) => (z > 0.28 ? 1 : z < -0.36 ? 3 : y < -0.08 ? 4 : 2)
 const BRAIN: Ellipsoid[] = [
   { group: cortex, c: [-0.32, 0.05, 0], r: [0.36, 0.45, 0.78], side: -1, folds: 1, squash: 0.7, medial: 0.9 },
@@ -47,9 +48,9 @@ const BRAIN: Ellipsoid[] = [
   { group: 7, c: [0.11, -0.04, -0.06], r: [0.1, 0.08, 0.13], side: 1, interior: true, count: 26 },
 ]
 
-function brain(p: Palette): Live {
+function brain(p: Palette, words: Words): Live {
   const graph = graphOf(BRAIN, 7, 150, 0.14)
-  return scan(graph, p, { eye: [0, 0.42, 3.3], size: 0.3, labels: REGIONS, cycle: 6 })
+  return scan(graph, p, words, { eye: [0, 0.42, 3.3], size: 0.3, labels: words.regions, cycle: 6 })
 }
 
 // ── Grid's core: two nested icosahedra wired by spokes, over the baked ASCII floor.
@@ -66,13 +67,14 @@ function icosahedra(): Graph {
   return createGraph({ positions, groups: Array.from({ length: 24 }, (_, i) => (i < 12 ? 1 : 2)), edges, groupCount: 8 })
 }
 
-function grid(p: Palette): Live {
-  return scan(icosahedra(), p, { eye: [0, 0.5, 3.3], size: 0.2, top: 0.28, labels: ["", "SHELL", "CORE"], cycle: 5 })
+function grid(p: Palette, words: Words): Live {
+  return scan(icosahedra(), p, words, { eye: [0, 0.5, 3.3], size: 0.2, top: 0.28, labels: words.core, cycle: 5 })
 }
 
 // A turning graph with pulses, ring, frame and a leader that visits `labels` (groups 1..n) in turn.
-function scan(graph: Graph, p: Palette, o: { eye: [number, number, number]; size: number; top?: number; labels: string[]; cycle: number }): Live {
+function scan(graph: Graph, p: Palette, words: Words, o: { eye: [number, number, number]; size: number; top?: number; labels: string[]; cycle: number }): Live {
   const renderer = new GraphRenderer(graph, p, BRIGHT), pulses = new Pulses(graph, mulberry32(99)), overlay = new Overlay(p, RING)
+  const labels = o.labels.map(l => l.toUpperCase()), stats = [words.nodes, words.links].map(w => w.toUpperCase())
   let time = 0, yaw = -1.25, focus = 0
   return (f, dt) => {
     time += dt
@@ -88,7 +90,7 @@ function scan(graph: Graph, p: Palette, o: { eye: [number, number, number]; size
     pulses.draw(f.ctx, renderer.screen, renderer.depth, p)
     overlay.draw(f.ctx, {
       vp, view, dt, time, yaw, reveal, focus, bounds: renderer.bounds, focusPoint: renderer.focus,
-      leader: focus > 0.02 && { label: o.labels[group], lines: [`NODES ${renderer.focus.nodes}  LINKS ${renderer.focus.links}`] },
+      leader: focus > 0.02 && { label: labels[group], lines: [`${stats[0]} ${renderer.focus.nodes}  ${stats[1]} ${renderer.focus.links}`] },
       lineWidth: f.hair, width: f.w, height: f.h,
     })
   }
@@ -128,4 +130,4 @@ function cluster(p: Palette): Live {
   }
 }
 
-export const LIVE: Record<string, (p: Palette) => Live> = { brain, cluster, grid }
+export const LIVE: Record<string, (p: Palette, words: Words) => Live> = { brain, cluster, grid }

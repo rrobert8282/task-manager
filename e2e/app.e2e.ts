@@ -1,31 +1,5 @@
-import { expect, test, type Browser, type Page } from "@playwright/test"
-
-// One fresh account per test, signed in through the form.
-async function signUp(browser: Browser, name: string) {
-  const context = await browser.newContext(test.info().project.use)
-  const page = await context.newPage()
-  const id = `${name}${Date.now()}${test.info().project.name}`
-  await page.goto("/")
-  await page.getByRole("button", { name: "[ register ]" }).click()
-  await page.getByPlaceholder("username").fill(id)
-  await page.getByPlaceholder("email").fill(`${id}@e2e.test`)
-  await page.getByPlaceholder("password").fill("password1")
-  await page.getByRole("button", { name: /create account/ }).click()
-  await expect(status(page)).toHaveText(/synced/)
-  return { page, context, name: id }
-}
-
-// Daily is the first list with "+ add", shared the last.
-async function addTask(page: Page, title: string, placeholder = "new daily task") {
-  const add = page.getByRole("button", { name: "+ add" })
-  await (placeholder === "new shared task" ? add.last() : add.first()).click()
-  await page.getByPlaceholder(placeholder).fill(title)
-  await page.keyboard.press("Enter")
-  await page.keyboard.press("Escape")
-}
-
-const status = (page: Page) => page.locator(".status-tag")
-const row = (page: Page, title: string) => page.locator("li.task", { hasText: title })
+import { expect, test } from "@playwright/test"
+import { addTask, row, signUp, status } from "./helpers"
 
 test("add, complete and delete a task", async ({ browser }) => {
   const { page } = await signUp(browser, "solo")
@@ -120,7 +94,7 @@ test("store previews and equips", async ({ browser }) => {
 
   // Picking a scene previews it (on phones the first tap, without buying)
   await page.locator(".store .row", { hasText: "reef" }).click()
-  await expect(page.locator(".readout dd", { hasText: "//" }).last()).toHaveText("// Reef")
+  await expect(page.locator(".readout dd", { hasText: "//" }).last()).toHaveText("// reef")
 })
 
 test("switching the scene off leaves no frozen frame behind", async ({ browser }) => {
@@ -135,7 +109,5 @@ test("switching the scene off leaves no frozen frame behind", async ({ browser }
   await addTask(page, "progress moves") // the day's progress changes, which redraws the scene
   await row(page, "progress moves").locator("button.main").click()
   await expect(row(page, "progress moves").getByText("done")).toBeVisible()
-  const drawn = await page.locator("canvas.scene").first().evaluate((c: HTMLCanvasElement) =>
-    c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))
-  expect(drawn).toBe(false)
+  await expect(page.locator(".scene canvas")).toHaveCount(0)
 })

@@ -9,8 +9,6 @@
 }
 @keyframes pulse { 10% { opacity: 0.7; } 100% { opacity: 0; } }
 
-.brand .mark[data-alert] { background: var(--alert); animation-duration: 0.8s; }
-
 .topbar .status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
 
 @media (max-width: 899px) { .topbar .clock { display: none; } }

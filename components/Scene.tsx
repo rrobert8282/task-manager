@@ -2,7 +2,10 @@
 
 import { createSurface } from "gtfo-engine"
 import { useEffect, useRef } from "react"
-import { openAsca, type Asca } from "@/client/asca"
+import { openAsca } from "@/client/asca"
+import { asciiLayer, type Tint } from "@/client/ascii"
+import { brighten, colors as paletteColors, mix, rgb } from "@/client/look"
+import { useSettings, useT } from "@/client/settings"
 import { LIVE } from "@/client/vector"
 import { item } from "@/shared/catalog"
 import "./Scene.css"
@@ -12,129 +15,117 @@ import "./Scene.css"
 //   progress 0..1  dim and slow  ->  bright and lively
 //   overdue        the bottom of the scene turns to the alert colour
 //   cheer          a task was just done: a bright flash and a burst of speed
-const files = new Map<string, Promise<Asca>>()
+//   muted          offline: washed-out colours
+// Scene brightness (settings) scales it all, and 0 turns it off: nothing runs.
+const files = new Map<string, Promise<ArrayBuffer>>()
 const load = (key: string) => {
-  if (!files.has(key)) files.set(key, fetch(`/scenes/${key}.asca`).then(r => r.arrayBuffer()).then(openAsca))
+  if (!files.has(key)) files.set(key, fetch(`/scenes/${key}.asca`).then(r => r.arrayBuffer()))
   return files.get(key)!
 }
 
 const BURST = 2500
-const GLOW = 1.8 // overall brightness: phones in dim light need it
-const light = (progress: number) => Math.min(1, GLOW * (0.4 + 0.6 * progress))
-const hex = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(", ")
+const GLOW = 1.8 // phones in dim light need it
+const light = (progress: number, level: number) => Math.min(1, GLOW * level * (0.4 + 0.6 * progress))
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 
-export default function Scene({ scene, progress, overdue, cheer = 0 }: { scene: string; progress: number; overdue: boolean; cheer?: number }) {
-  const ref = useRef<HTMLCanvasElement>(null)
+type Props = { scene: string; palette: string; progress: number; overdue: boolean; muted?: boolean; cheer?: number; sample?: boolean }
+
+export default function Scene({ scene, palette, progress, overdue, muted = false, cheer = 0, sample = false }: Props) {
+  const settings = useSettings()
+  const words = useT().scene
+  const box = useRef<HTMLDivElement>(null)
+  const base = useRef<HTMLCanvasElement>(null)
   const live = useRef<HTMLCanvasElement>(null)
+  const layer = useRef<ReturnType<typeof asciiLayer>>(null)
   const burstUntil = useRef(0)
-  const mood = useRef({ progress, overdue })
-  const redraw = useRef(() => {})
-  mood.current = { progress, overdue }
+  const pace = useRef<() => number>(() => 1)
 
-  useEffect(() => { redraw.current() }, [progress, overdue])
+  const { style, colors } = item(scene) ?? {}
+  const level = settings.scene / 50
+  const on = !!colors && level > 0
+  const ascii = on && style !== "vector"
+  const vector = on && !!LIVE[scene]
+
+  // Inks: darker on light backgrounds, greyer offline, pushed to full contrast above brightness 50.
+  const { bg, alert } = paletteColors(palette, settings)
+  const ink = (c: number[]) => {
+    const shade = settings.mode === "light" ? mix(c, [0, 0, 0], 0.45) : c
+    const grey = (shade[0] + shade[1] + shade[2]) / 3
+    return brighten(muted ? mix(shade, [grey, grey, grey], 0.7) : shade, bg, settings.mode, Math.max(50, settings.scene))
+  }
+  const top = colors ? ink(rgb(colors[0])) : bg
+  const bottom = overdue ? alert : colors ? ink(rgb(colors[1])) : bg
+  const tint = useRef<Tint>(null!)
+  tint.current = { bg: `rgb(${bg})`, top, bottom, alpha: g => Math.min(1, light(progress, level) * (0.6 + 0.4 * g)) }
+
+  // Playback speed: livelier as the day fills up, and a burst after each task done.
+  pace.current = () => (0.45 + 0.8 * progress) * (1 + 2.5 * Math.max(0, burstUntil.current - performance.now()) / BURST)
+
+  useEffect(() => { layer.current?.paint(tint.current) }, [`${bg}${top}${bottom}`, progress, level])
   useEffect(() => {
     if (!cheer) return
     burstUntil.current = performance.now() + BURST
-    for (const c of [ref.current, live.current]) c?.animate([{ filter: "brightness(2)" }, { filter: "brightness(1)" }], { duration: BURST, easing: "ease-out" })
+    for (const c of [base.current, live.current]) c?.animate([{ filter: "brightness(2)" }, { filter: "brightness(1)" }], { duration: BURST, easing: "ease-out" })
   }, [cheer])
 
-  // Playback speed: livelier as the day fills up, and a burst after each task done.
-  const pace = () => {
-    const burst = Math.max(0, burstUntil.current - performance.now()) / BURST
-    return (0.45 + 0.8 * mood.current.progress) * (1 + 2.5 * burst)
-  }
-  const { style, colors } = item(scene) ?? {}
-
-  // Vector scenes: gtfo-engine draws in the scene's colours, the alert colour when overdue.
+  // ASCII: its own timer, or stepped by the vector loop when there is one (one frame for both).
   useEffect(() => {
-    const make = LIVE[scene]
-    if (!colors || !make) return
-    const canvas = live.current!
-    const alert = getComputedStyle(canvas).getPropertyValue("--alert-rgb").trim()
-    const draw = make({ fg: hex(colors[0]), accent: overdue ? alert : hex(colors[1]) })
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches
-    const surface = createSurface(canvas, f => draw(f, still ? 3 : f.dt * pace()), { loop: !still, fps: 30, maxDpr: 1.5 })
-    return () => surface.destroy()
-  }, [scene, overdue])
-
-  useEffect(() => {
-    if (!colors || style === "vector") return
-    const canvas = ref.current!
-    const ctx = canvas.getContext("2d")!
-    let anim: Asca | null = null, timer = 0, stopped = false
-    let cell = 0, ox = 0, oy = 0, tint: CanvasGradient
-
-    // Fit the grid's height to the canvas (cells are 1:2); the black field hides the sides.
-    // Narrow boxes show at least 60% of the width, cropped around the subject (right of centre).
-    let w = 0, h = 0
-    function layout() {
-      if (!anim) return
-      const dpr = Math.min(devicePixelRatio, 1.5)
-      w = canvas.clientWidth
-      h = canvas.clientHeight
-      canvas.width = w * dpr
-      canvas.height = h * dpr
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      cell = Math.min(h / anim.rows / 2, w / anim.cols / 0.6)
-      const anchor = cell * anim.cols > w ? 0.62 : 0.5
-      ox = w / 2 - cell * anim.cols * anchor
-      oy = (h - cell * 2 * anim.rows) / 2
-      ctx.font = `${cell * 1.7}px "JetBrains Mono", ui-monospace, monospace`
-      ctx.textBaseline = "top"
-      full()
-    }
-
-    function full() {
-      if (!anim) return
-      const alert = getComputedStyle(canvas).getPropertyValue("--alert").trim() || "#e24e3c"
-      tint = ctx.createLinearGradient(0, oy, 0, oy + cell * 2 * anim.rows)
-      tint.addColorStop(0, colors![0])
-      tint.addColorStop(1, mood.current.overdue ? alert : colors![1])
-      ctx.clearRect(0, 0, w, h)
-      cells(anim.grid.keys())
-    }
-
-    function cells(list: Iterable<number>) {
-      const a = anim!, top = a.ramp.length - 1, glow = light(mood.current.progress)
-      ctx.fillStyle = tint
-      for (const i of list) {
-        const x = ox + (i % a.cols) * cell, y = oy + Math.floor(i / a.cols) * cell * 2
-        ctx.clearRect(x, y, cell, cell * 2)
-        const g = a.grid[i]
-        if (g === 0 || g > top) continue
-        ctx.globalAlpha = Math.min(1, glow * (0.6 + 0.4 * g / top))
-        ctx.fillText(a.ramp[g], x, y)
-      }
-      ctx.globalAlpha = 1
-    }
+    if (!ascii) return
+    const holder = box.current!, canvas = base.current!
+    const resized = new ResizeObserver(() => layer.current?.fit(holder))
+    let stopped = false, timer = 0
 
     function tick() {
-      if (stopped || !anim) return
-      if (document.visibilityState === "visible") cells(anim.next())
-      timer = window.setTimeout(tick, 1000 / (anim.fps * pace()))
+      timer = 0
+      if (stopped || document.hidden || !layer.current) return
+      layer.current.step()
+      timer = window.setTimeout(tick, 1000 / (layer.current.fps * pace.current()))
     }
+    const shown = () => !document.hidden && !timer && tick()
 
-    load(scene).then(a => {
+    load(scene).then(buffer => {
       if (stopped) return
-      anim = a
-      a.next()
-      layout()
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) tick()
+      const anim = openAsca(buffer)
+      anim.next()
+      layer.current = asciiLayer(canvas, anim)
+      layer.current.paint(tint.current)
+      resized.observe(holder)
+      if (!vector && !still()) {
+        tick()
+        document.addEventListener("visibilitychange", shown)
+      }
     })
-    redraw.current = full
-    const resized = new ResizeObserver(layout)
-    resized.observe(canvas)
     return () => {
       stopped = true
-      redraw.current = () => {} // or the next progress change repaints this scene's last frame
       clearTimeout(timer)
       resized.disconnect()
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      document.removeEventListener("visibilitychange", shown)
+      layer.current = null
     }
-  }, [scene])
+  }, [scene, ascii, vector])
 
-  return <>
-    <canvas ref={ref} className="scene" aria-hidden="true" />
-    {LIVE[scene] && <canvas key={scene} ref={live} className="scene" style={{ opacity: light(progress) }} aria-hidden="true" />}
-  </>
+  // Vector: gtfo-engine at 30 fps, in the scene's inks.
+  useEffect(() => {
+    if (!vector) return
+    const draw = LIVE[scene]({ fg: top.join(", "), accent: bottom.join(", ") }, words)
+    const frozen = still()
+    let due = 0
+    const surface = createSurface(live.current!, f => {
+      const dt = f.dt * pace.current()
+      draw(f, frozen ? 3 : dt)
+      const ascii = layer.current
+      if (ascii && !frozen && (due += dt * ascii.fps) >= 1) {
+        ascii.step()
+        due = Math.min(due - 1, 1)
+      }
+    }, { loop: !frozen, fps: 30, maxDpr: 1.5 })
+    return () => surface.destroy()
+  }, [scene, vector, `${top}${bottom}`, words])
+
+  return (
+    <div ref={box} className={sample ? "scene sample" : "scene"} aria-hidden="true">
+      {ascii && <canvas key={scene} ref={base} width={0} height={0} />}
+      {vector && <canvas key={`${scene}-live`} ref={live} className="live" style={{ opacity: light(progress, level) }} />}
+    </div>
+  )
 }

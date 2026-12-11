@@ -10,5 +10,5 @@ export const POST = route(async req => {
     sql`DELETE FROM buddy_invite WHERE sender_id = ${me} AND NOT used`,
     sql`INSERT INTO buddy_invite (code, sender_id) SELECT ${code}, ${me} WHERE buddy_of(${me}) IS NULL RETURNING code`,
   ])
-  return created ?? fail(400, "You already have a buddy")
+  return created ?? fail(400, "has_buddy")
 })

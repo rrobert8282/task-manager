@@ -9,6 +9,7 @@ next-env.d.ts
 .vercel
 .pglite/
 .pglite-e2e/
+.e2e-cert/
 test-results/
 playwright-report/
 .DS_Store

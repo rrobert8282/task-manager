@@ -4,14 +4,11 @@
 
 @font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono.woff2") format("woff2"); font-display: swap; }
 
-/* ── palettes (store items, [data-theme] on <html>) ───────────────────── */
-:root, [data-theme="gtfo"] { --bg: #050605; --fg-rgb: 214, 218, 210; --accent-rgb: 232, 163, 61; --alert-rgb: 226, 78, 60; }
-[data-theme="ice"] { --bg: #04070a; --fg-rgb: 205, 222, 232; --accent-rgb: 92, 200, 255; --alert-rgb: 255, 104, 120; }
-[data-theme="mono"] { --bg: #000; --fg-rgb: 228, 228, 228; --accent-rgb: 255, 255, 255; --alert-rgb: 255, 90, 90; }
-[data-theme="signal"] { --bg: #030604; --fg-rgb: 200, 224, 204; --accent-rgb: 110, 255, 150; --alert-rgb: 255, 120, 80; }
-[data-theme="violet"] { --bg: #07050b; --fg-rgb: 222, 214, 236; --accent-rgb: 186, 140, 255; --alert-rgb: 255, 110, 140; }
-
-:root, [data-theme] {
+/* ── colours ──────────────────────────────────────────────────────────
+   client/look.ts sets the palette (dark or light version, with the UI brightness) on <html>.
+   These are the defaults until it runs: Amber, dark. */
+:root {
+  --bg: #050605; --fg-rgb: 214, 218, 210; --accent-rgb: 232, 163, 61; --alert-rgb: 226, 78, 60;
   --fg: rgb(var(--fg-rgb));
   --dim: rgba(var(--fg-rgb), 0.45);
   --faint: rgba(var(--fg-rgb), 0.14);
@@ -82,8 +79,10 @@ input::placeholder { color: var(--dim); text-transform: uppercase; letter-spacin
 /* Brand mark: the blinking accent square */
 .brand .mark {
   display: inline-block; width: 7px; height: 7px; margin-right: 12px; vertical-align: 1px;
-  background: var(--accent); animation: blink 2.4s steps(1) infinite;
+  background: var(--accent);
 }
+.brand .mark[data-alert] { background: var(--alert); }
+.brand .mark[data-off] { opacity: 0.2; }
 
 /* Boot: staggered flicker-in, delay from --i (gtfo-ui) */
 .boot { animation: boot 0.9s var(--ease) both; animation-delay: calc(var(--i, 0) * 80ms + 150ms); }
@@ -95,6 +94,5 @@ input::placeholder { color: var(--dim); text-transform: uppercase; letter-spacin
   46% { opacity: 0.4; }
   100% { opacity: 1; transform: none; }
 }
-@keyframes blink { 50% { opacity: 0.2; } }
 @keyframes line-in { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { .boot { animation: none; } }

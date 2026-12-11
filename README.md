@@ -13,13 +13,17 @@ Tasks with coins, a theme store and a buddy to share with. Works offline on the 
 - **No sleeping server.** Vercel functions wake in well under a second, so there is no warm-up.
 - **Idempotent ops.** Tasks are named by a `client_id` made on the device, so replaying the outbox is always safe.
 - **Coins.** Completing a task pays 10 coins once per period (per day for daily repeats, per week for weekly ones), so re-checking a task does not pay again.
-- **Scenes.** Behind the HUD plays an ASCII animation (`.asca`, the asciiwall format) or a live gtfo-engine vector scene (brain, cluster; grid mixes both) that shows your day. It grows brighter and livelier as today's tasks get done, flares up for a moment when you finish one, shifts to the alert colour when something is overdue, and desaturates and jitters while offline.
+- **Scenes.** Behind the HUD plays an ASCII animation (`.asca`, the asciiwall format) or a live gtfo-engine vector scene (brain, cluster; grid mixes both) that shows your day. It grows brighter and livelier as today's tasks get done, flares up for a moment when you finish one, shifts to the alert colour when something is overdue, and turns grey (with one jitter) when the link drops.
 - **Store.** It sells palettes and scenes (`shared/catalog.ts`). Coins come from completed tasks.
+- **Settings.** Per device, in `localStorage`: language, dark or light (every palette has both, `client/look.ts`), and UI and scene brightness (0 to 100, 50 is the original look; scene 0 turns it off). Changes apply at once, without a reload.
+- **Languages.** English and Spanish, one dictionary each in `client/i18n/`. The API answers with error codes (`shared/types.ts`) that the app shows in the user's language. To add a language, copy `en.ts`, translate it and list it in `client/i18n/index.ts`; a test checks that it has every key.
+- **Light on CPU.** Nothing animates when nothing changes: the brand mark blinks on the clock's one-second tick, not an endless CSS animation. ASCII scenes copy only the changed cells from pre-drawn glyph pixels into an opaque canvas no bigger than the scene.
 
 ```
 app/            page, layout, global styles, and app/api/* route handlers
 server/         db (plain SQL), auth, sync, store
-client/         api (fetch + timeout), outbox, store (state + sync loop), asca (scene decoder), vector (live scenes)
+client/         api (fetch + timeout), outbox, store (state + sync loop), settings, look (colours), i18n,
+                asca (scene decoder), ascii (scene player), vector (live scenes)
 components/     App (layout), Scene (ASCII and vector player), Login, small shared pieces
 components/hud/ the HUD modules, each with its own CSS
 shared/         types and the store catalog
@@ -67,10 +71,10 @@ The icon is drawn in `public/icon.svg`. Android uses the same art as a vector (`
 ```
 npm test                        # unit and API tests (vitest, embedded Postgres)
 npx playwright install chromium # once
-npm run e2e                     # browser tests: tasks, offline, buddies, store, on desktop and phone
+npm run e2e                     # browser tests: tasks, offline, buddies, store, settings, on desktop and phone
 ```
 
-The browser tests build the app and run it on port 3100 with a throwaway database in `.pglite-e2e/`, so a dev server on 3000 keeps running. To run them against a Neon branch instead, set `E2E_DATABASE_URL`.
+The browser tests build the app and serve it over HTTPS on port 3100 (`e2e/https.mjs`, with a throwaway self-signed certificate made by `openssl` in `.e2e-cert/`) and a throwaway database in `.pglite-e2e/`, so a dev server on 3000 keeps running. To run them against a Neon branch instead, set `E2E_DATABASE_URL`.
 
 ## Scenes
 

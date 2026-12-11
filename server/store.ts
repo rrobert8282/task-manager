@@ -5,7 +5,7 @@ import { fail } from "./http"
 import { stateQuery } from "./sync"
 
 export async function buy(me: number, key: string): Promise<State> {
-  const it = item(key) ?? fail(404, "No such item")
+  const it = item(key) ?? fail(404, "no_item")
   const [, [state]] = await all([
     sql`
       WITH paid AS (
@@ -17,12 +17,12 @@ export async function buy(me: number, key: string): Promise<State> {
       INSERT INTO purchases (user_id, item_key) SELECT user_id, ${key} FROM paid`,
     stateQuery(me),
   ])
-  if (it.cost > 0 && !state.owned.includes(key)) fail(400, "Not enough coins")
+  if (it.cost > 0 && !state.owned.includes(key)) fail(400, "no_coins")
   return state as State
 }
 
 export async function equip(me: number, key: string): Promise<State> {
-  const it = item(key) ?? fail(404, "No such item")
+  const it = item(key) ?? fail(404, "no_item")
   const [, [state]] = await all([
     sql`
       UPDATE app_state SET equipped_json = equipped_json || jsonb_build_object(${it.kind}::text, ${key}::text)
@@ -30,6 +30,6 @@ export async function equip(me: number, key: string): Promise<State> {
         OR EXISTS (SELECT 1 FROM purchases WHERE user_id = ${me} AND item_key = ${key}))`,
     stateQuery(me),
   ])
-  if (state.equipped[it.kind] !== key) fail(403, "Buy it first")
+  if (state.equipped[it.kind] !== key) fail(403, "not_owned")
   return state as State
 }

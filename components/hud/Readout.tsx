@@ -2,7 +2,7 @@
 
 import { drawBars } from "gtfo-engine"
 import type { ViewTask } from "@/client/outbox"
-import { item } from "@/shared/catalog"
+import { useT } from "@/client/settings"
 import { Canvas, Meter } from "../gtfo"
 import "./Readout.css"
 
@@ -12,6 +12,7 @@ type Props = { user: string; coins: number; progress: number; due: number; scene
 
 // Bottom left: the day in numbers, and the last two weeks drawn by gtfo-engine.
 export default function Readout({ user, coins, progress, due, scene, mine }: Props) {
+  const t = useT()
   const days = Array.from({ length: DAYS }, (_, i) => {
     const d = new Date()
     d.setDate(d.getDate() - (DAYS - 1 - i))
@@ -22,18 +23,18 @@ export default function Readout({ user, coins, progress, due, scene, mine }: Pro
   return (
     <section className="readout boot" style={{ "--i": 8 } as React.CSSProperties}>
       <dl>
-        <dt>user</dt><dd>// {user}</dd>
-        <dt>coins</dt><dd className="num">// {coins}</dd>
-        <dt>today</dt><dd className="num">// {Math.round(progress * due)}/{due}</dd>
-        <dt>scene</dt><dd>// {item(scene)?.name}</dd>
+        <dt>{t.readout.user}</dt><dd>// {user}</dd>
+        <dt>{t.readout.coins}</dt><dd className="num">// {coins}</dd>
+        <dt>{t.readout.today}</dt><dd className="num">// {Math.round(progress * due)}/{due}</dd>
+        <dt>{t.readout.scene}</dt><dd>// {t.items[scene]}</dd>
       </dl>
       <Meter value={progress} segments={20} />
-      <Canvas label="Tasks last completed per day, last two weeks" height={90} redraw={counts.join()}
+      <Canvas label={t.readout.chart} height={90} redraw={counts.join() + t.name}
         draw={({ ctx, w, h, palette }) => drawBars(ctx, { x: 0, y: 0, w, h }, counts, {
           xLabel: i => (i % 7 === 0 ? days[i].slice(5).replace("-", ".") : ""),
-          format: v => `${v} today`,
+          format: t.readout.perDay,
           selected: DAYS - 1,
-          caption: "last done // 14d",
+          caption: t.readout.caption.toUpperCase(),
         }, palette)} />
     </section>
   )

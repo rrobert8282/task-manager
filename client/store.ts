@@ -1,12 +1,14 @@
 import type { Op, NewTask, Snapshot, State, SyncResponse, User } from "@/shared/types"
 import { api, ApiError, setToken } from "./api"
+import type { Dict } from "./i18n"
 import { today } from "./outbox"
 
 // The whole client state, saved in localStorage. Edits go to the outbox and
 // show at once; sync() sends the outbox and gets back a fresh snapshot.
 
 export type Status = "syncing" | "synced" | "offline"
-export type FeedLine = { id: number; time: string; text: string; tone?: "accent" | "alert" }
+// A feed line is written when it shows, so it follows the language.
+export type FeedLine = { id: number; time: string; say: (t: Dict["feed"]) => string; tone?: "accent" | "alert" }
 export type AppState = {
   session: { token: string; user: User } | null
   snapshot: Snapshot | null
@@ -38,15 +40,15 @@ export const getState = () => (state ??= load())
 export const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
 
 let lineId = 0
-function log(text: string, tone?: FeedLine["tone"]) {
+function log(say: FeedLine["say"], tone?: FeedLine["tone"]) {
   const time = new Date().toLocaleTimeString("en-GB")
-  set({ feed: [...getState().feed, { id: lineId++, time, text, tone }].slice(-8) })
+  set({ feed: [...getState().feed, { id: lineId++, time, say, tone }].slice(-8) })
 }
 
 const titleOf = (id: string) => {
   const { snapshot, outbox } = getState()
   return snapshot?.tasks.find(t => t.id === id)?.title
-    ?? outbox.flatMap(op => op.kind === "create" && op.task.id === id ? [op.task.title] : [])[0] ?? "task"
+    ?? outbox.flatMap(op => op.kind === "create" && op.task.id === id ? [op.task.title] : [])[0]
 }
 
 // Feed lines for what the buddy changed since the last snapshot.
@@ -56,8 +58,9 @@ function buddyNews(before: Snapshot | null, after: Snapshot) {
   for (const t of after.tasks) {
     if (t.owner === after.user.id) continue
     const was = old.get(t.id)
-    if (!was) log(`${after.buddy.username} // new: ${t.title}`)
-    else if (t.done && !was.done) log(`${after.buddy.username} // done: ${t.title}`, "accent")
+    const buddy = after.buddy.username
+    if (!was) log(f => f.buddyAdded(buddy, t.title))
+    else if (t.done && !was.done) log(f => f.buddyDone(buddy, t.title), "accent")
   }
 }
 
@@ -94,8 +97,8 @@ async function send() {
     const { token, ...snapshot } = res
     setToken(token)
     const before = getState()
-    if (lost) log("link // restored", "accent")
-    else if (!before.snapshot) log("link // synced")
+    if (lost) log(f => f.restored, "accent")
+    else if (!before.snapshot) log(f => f.synced)
     lost = false
     buddyNews(before.snapshot, snapshot)
     // Only ops were appended meanwhile, so the sent ones are the first outbox.length.
@@ -104,7 +107,8 @@ async function send() {
     later(getState().outbox.length ? 0 : POLL)
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) return signOut()
-    if (!lost) log(`link // lost${outbox.length ? `, ${outbox.length} queued` : ""}`, "alert")
+    const queued = outbox.length
+    if (!lost) log(f => f.lost(queued), "alert")
     lost = true
     set({ status: "offline" })
     failures++
@@ -137,23 +141,26 @@ function queue(op: Op) {
 }
 
 export function addTask(task: Omit<NewTask, "id">) {
-  log(`new // ${task.title}`)
+  log(f => f.added(task.title))
   queue({ kind: "create", task: { ...task, id: crypto.randomUUID() } })
 }
 
 export function setDone(id: string, done: boolean) {
-  log(`${done ? "done" : "reopened"} // ${titleOf(id)}`, done ? "accent" : undefined)
+  const title = titleOf(id)
+  log(f => (done ? f.done : f.reopened)(title ?? f.task), done ? "accent" : undefined)
   if (done) set({ cheers: getState().cheers + 1 })
   queue({ kind: "done", id, done, date: today() })
 }
 
 export function editTask(id: string, description: string) {
-  log(`edited // ${titleOf(id)}`)
+  const title = titleOf(id)
+  log(f => f.edited(title ?? f.task))
   queue({ kind: "edit", id, description })
 }
 
 export function removeTask(id: string) {
-  log(`deleted // ${titleOf(id)}`)
+  const title = titleOf(id)
+  log(f => f.deleted(title ?? f.task))
   queue({ kind: "delete", id })
 }
 

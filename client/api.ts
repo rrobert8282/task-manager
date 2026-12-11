@@ -17,6 +17,6 @@ export async function api<T>(path: string, body?: unknown, method = body === und
     signal: AbortSignal.timeout(TIMEOUT),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new ApiError(res.status, data.error ?? "Request failed")
+  if (!res.ok) throw new ApiError(res.status, data.error ?? "server") // an ErrorCode (shared/types.ts)
   return data
 }

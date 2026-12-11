@@ -1,0 +1,15 @@
+/* A side panel over the HUD (store, settings). On phones it takes the HUD's place, under the scene band. */
+.panel {
+  position: fixed; z-index: 4; top: 0; right: 0; bottom: 0; width: min(380px, 100%); overflow-y: auto;
+  padding: var(--edge); display: grid; align-content: start; gap: 18px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent); border-left: 1px solid var(--faint);
+  animation: slide 0.35s var(--ease) both;
+}
+.panel p { margin: 0; }
+.panel ol { list-style: none; margin: 0; padding: 0; }
+@keyframes slide { from { transform: translateX(24px); opacity: 0; } }
+
+@media (max-width: 899px) {
+  .panel { top: var(--band); width: 100%; border-left: 0; border-top: 1px solid var(--faint); background: var(--bg); animation-name: rise; }
+}
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }

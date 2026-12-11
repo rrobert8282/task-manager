@@ -1,0 +1,6 @@
+.settings section { display: grid; gap: 10px; }
+.settings h3 { margin: 0; }
+.settings input[type="range"] { width: 100%; margin: 0; padding: 0; border: 0; accent-color: var(--accent); min-height: var(--tap); }
+.settings .sample-ui { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--faint); }
+.settings .sample-ui .line { display: flex; gap: 18px; }
+.settings .caption { margin-top: -4px; }

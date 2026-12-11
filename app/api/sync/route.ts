@@ -6,6 +6,6 @@ export const POST = route(async req => {
   const me = await userId(req)
   const { today, ops } = await body<{ today: string; ops: Op[] }>(req)
   const snapshot = await sync(me, today, Array.isArray(ops) ? ops.slice(0, 500) : [])
-  if (!snapshot) fail(401, "Account not found")
+  if (!snapshot) fail(401, "no_account")
   return { ...snapshot, token: await signToken(me) }
 })
