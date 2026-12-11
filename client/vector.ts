@@ -16,12 +16,31 @@ const BRIGHT = { edgeAlpha: 0.9, nodeAlpha: 1 }, RING = { ringAlpha: 2.3 } // th
 const lens = perspective((32 * Math.PI) / 180, 1, 0.1, 40)
 const BOOT = 2.6
 
-// World → clip for a camera at `eye` looking at the origin, placed right of centre on wide screens.
-function camera({ w, h }: Frame, eye: [number, number, number], size: number, top = 0.46) {
+// Where each scene sits: camera, size (share of the shorter screen side), height of its centre.
+type Framing = { eye: [number, number, number]; size: number; top?: number }
+const FRAMING: Record<string, Framing> = {
+  brain: { eye: [0, 0.42, 3.3], size: 0.3 },
+  cluster: { eye: [0, 1.4, 6.5], size: 0.3 },
+  grid: { eye: [0, 0.5, 3.3], size: 0.2, top: 0.28 },
+}
+
+// World → clip for a camera looking at the origin, placed right of centre on wide screens.
+function camera({ w, h }: Frame, { eye, size, top = 0.46 }: Framing) {
   const vp = multiply(lens, lookAt(eye, [0, 0, 0], [0, 1, 0]))
   const d = Math.hypot(...eye), wide = w >= 900
   const view = { cx: w * (wide ? 0.6 : 0.5), cy: h * top, scale: Math.min(w, h) * size, depthNear: d - 1.2, depthFar: d + 1.2 }
   return { vp, view }
+}
+
+// The part of a w×h screen a scene ever draws on (CSS px), so its canvas, and what the browser
+// redraws each frame, is only that big. Measured over whole label cycles: a scene stays within
+// 1.3 sizes of its centre, and the leader's label sticks out a fixed width on either side.
+// Edges are on a 4 px grid so the canvas lands on whole device pixels (sharp hairlines).
+export function area(scene: string, w: number, h: number) {
+  if (w < 900) return { x: 0, y: 0, w, h }
+  const { size, top = 0.46 } = FRAMING[scene], s = Math.min(w, h) * size, cx = w * 0.6, cy = h * top
+  const x = Math.max(0, Math.floor((cx - 1.3 * s - 240) / 4) * 4), y = Math.max(0, Math.floor((cy - 0.9 * s - 60) / 4) * 4)
+  return { x, y, w: Math.min(w, Math.ceil((cx + 1.3 * s + 240) / 4) * 4) - x, h: Math.min(h, Math.ceil((cy + 1.3 * s + 40) / 4) * 4) - y }
 }
 
 const model = (vp: Float32Array, ...ms: Float32Array[]) => ms.reduce((m, next) => multiply(m, next), vp)
@@ -50,7 +69,7 @@ const BRAIN: Ellipsoid[] = [
 
 function brain(p: Palette, words: Words): Live {
   const graph = graphOf(BRAIN, 7, 150, 0.14)
-  return scan(graph, p, words, { eye: [0, 0.42, 3.3], size: 0.3, labels: words.regions, cycle: 6 })
+  return scan(graph, p, words, { ...FRAMING.brain, labels: words.regions, cycle: 6 })
 }
 
 // ── Grid's core: two nested icosahedra wired by spokes, over the baked ASCII floor.
@@ -68,11 +87,11 @@ function icosahedra(): Graph {
 }
 
 function grid(p: Palette, words: Words): Live {
-  return scan(icosahedra(), p, words, { eye: [0, 0.5, 3.3], size: 0.2, top: 0.28, labels: words.core, cycle: 5 })
+  return scan(icosahedra(), p, words, { ...FRAMING.grid, labels: words.core, cycle: 5 })
 }
 
 // A turning graph with pulses, ring, frame and a leader that visits `labels` (groups 1..n) in turn.
-function scan(graph: Graph, p: Palette, words: Words, o: { eye: [number, number, number]; size: number; top?: number; labels: string[]; cycle: number }): Live {
+function scan(graph: Graph, p: Palette, words: Words, o: Framing & { labels: string[]; cycle: number }): Live {
   const renderer = new GraphRenderer(graph, p, BRIGHT), pulses = new Pulses(graph, mulberry32(99)), overlay = new Overlay(p, RING)
   const labels = o.labels.map(l => l.toUpperCase()), stats = [words.nodes, words.links].map(w => w.toUpperCase())
   let time = 0, yaw = -1.25, focus = 0
@@ -84,7 +103,7 @@ function scan(graph: Graph, p: Palette, words: Words, o: { eye: [number, number,
     focus = damp(focus, time > BOOT && time % o.cycle < o.cycle * 0.7 ? 1 : 0, 4, dt)
     pulses.update(dt, bit(group), reveal >= 1)
 
-    const { vp, view } = camera(f, o.eye, o.size, o.top)
+    const { vp, view } = camera(f, o)
     const mvp = model(vp, rotationY(yaw))
     renderer.render(f.ctx, mvp, view, { reveal, mask: bit(group), focus, activity: pulses.activity, lineWidth: f.hair })
     pulses.draw(f.ctx, renderer.screen, renderer.depth, p)
@@ -113,7 +132,7 @@ function cluster(p: Palette): Live {
     time += dt
     const reveal = easeInOutCubic(Math.min(1, time / BOOT))
     pulses.update(dt, 0, reveal >= 1)
-    const { vp, view } = camera(f, [0, 1.4, 6.5], 0.3)
+    const { vp, view } = camera(f, FRAMING.cluster)
     view.depthNear -= 2
     view.depthFar += 2
     const draw = (r: GraphRenderer, m: Float32Array, activity: Float32Array | null = null) =>

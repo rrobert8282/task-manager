@@ -6,7 +6,7 @@ import { openAsca } from "@/client/asca"
 import { asciiLayer, type Tint } from "@/client/ascii"
 import { brighten, colors as paletteColors, mix, rgb } from "@/client/look"
 import { useSettings, useT } from "@/client/settings"
-import { LIVE } from "@/client/vector"
+import { LIVE, area } from "@/client/vector"
 import { item } from "@/shared/catalog"
 import "./Scene.css"
 
@@ -104,22 +104,36 @@ export default function Scene({ scene, palette, progress, overdue, muted = false
     }
   }, [scene, ascii, vector])
 
-  // Vector: gtfo-engine at 30 fps, in the scene's inks.
+  // Vector: gtfo-engine at 30 fps, in the scene's inks, on a canvas only as big as what it draws.
   useEffect(() => {
     if (!vector) return
     const draw = LIVE[scene]({ fg: top.join(", "), accent: bottom.join(", ") }, words)
+    const holder = box.current!, canvas = live.current!
     const frozen = still()
-    let due = 0
-    const surface = createSurface(live.current!, f => {
+    let due = 0, w = 0, h = 0, at: ReturnType<typeof area>
+    const place = () => {
+      w = holder.clientWidth
+      h = holder.clientHeight
+      at = area(scene, w, h)
+      Object.assign(canvas.style, { left: `${at.x}px`, top: `${at.y}px`, width: `${at.w}px`, height: `${at.h}px` })
+    }
+    place()
+    const resized = new ResizeObserver(place)
+    resized.observe(holder)
+    const surface = createSurface(canvas, f => {
       const dt = f.dt * pace.current()
-      draw(f, frozen ? 3 : dt)
+      f.ctx.translate(-at.x, -at.y)
+      draw({ ...f, w, h }, frozen ? 3 : dt)
       const ascii = layer.current
       if (ascii && !frozen && (due += dt * ascii.fps) >= 1) {
         ascii.step()
         due = Math.min(due - 1, 1)
       }
     }, { loop: !frozen, fps: 30, maxDpr: 1.5 })
-    return () => surface.destroy()
+    return () => {
+      resized.disconnect()
+      surface.destroy()
+    }
   }, [scene, vector, `${top}${bottom}`, words])
 
   return (
