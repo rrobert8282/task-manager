@@ -57,7 +57,7 @@ Before deploying a version that adds a migration, run it on the database: try it
 
 ## Android
 
-You need JDK 21 and the Android SDK.
+You need Node 22+, JDK 21 and the Android SDK.
 
 ```bash
 NEXT_PUBLIC_API_URL=https://task-manager-ten-umber.vercel.app npm run build:android
@@ -65,6 +65,22 @@ cd android && ./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.
 ```
 
 The icon is drawn in `public/icon.svg`. Android uses the same art as a vector (`res/drawable/ic_launcher_foreground.xml`) with PNGs for older phones.
+
+## Releases & updates
+
+The web version updates with each deploy. The Android app asks `GET /api/updates` on start and on resume (at most every 10 minutes), downloads a newer web bundle and runs it from the next launch. A bundle that fails to start is rolled back.
+
+**Ship a web update.** Deploy the API first if it changed, then tag:
+
+```bash
+git tag web-v1.2.3 && git push origin web-v1.2.3
+```
+
+`release-web.yml` builds the bundle and publishes it as a GitHub Release; the API picks it up within 5 minutes. The repo needs the Actions variable `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, or the bundle has no Google button.
+
+**When to bump `minNative`** (`release.json`). It is the lowest APK `versionCode` that can run the bundle. Raise it when the web code starts to need something native: a new or upgraded Capacitor plugin, or changes in `android/`. Older APKs then keep the bundle they have.
+
+The outbox in `localStorage` outlives updates: never rename or reshape an `Op` or the saved state, only add.
 
 ## Tests
 

@@ -3,6 +3,11 @@
   "appName": "Task Manager",
   "webDir": "out",
   "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "autoDeleteFailed": false,
+      "statsUrl": ""
+    },
     "SocialLogin": {
       "providers": {
         "google": true,

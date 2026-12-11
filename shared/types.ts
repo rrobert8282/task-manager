@@ -35,6 +35,9 @@ export type Snapshot = {
 
 export type SyncResponse = Snapshot & { token: string }
 
+// GET /api/updates: the web bundle the Android app should run.
+export type Update = { update: false } | { update: true; version: string; url: string; checksum: string }
+
 // What the API puts in { error }. The client shows each in the user's language (client/i18n).
 export type ErrorCode =
   | "server" | "bad_request" | "signed_out" | "session_expired" | "no_account"

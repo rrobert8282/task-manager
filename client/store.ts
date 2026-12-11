@@ -126,8 +126,10 @@ export function start() {
   window.addEventListener("online", now)
   import("@capacitor/core").then(async ({ Capacitor }) => {
     if (!Capacitor.isNativePlatform()) return
-    const [{ App }, { Network }] = await Promise.all([import("@capacitor/app"), import("@capacitor/network")])
-    App.addListener("resume", now)
+    const [{ App }, { Network }, { checkForUpdate }] =
+      await Promise.all([import("@capacitor/app"), import("@capacitor/network"), import("./update")])
+    checkForUpdate()
+    App.addListener("resume", () => { now(); checkForUpdate() })
     Network.addListener("networkStatusChange", s => s.connected && now())
   })
   sync()
