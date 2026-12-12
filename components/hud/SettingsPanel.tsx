@@ -1,18 +1,20 @@
 "use client"
 
 import { setSettings, useSettings, useT } from "@/client/settings"
+import type { User } from "@/shared/types"
 import Basics from "../Basics"
 import { Meter } from "../gtfo"
 import Mark from "../Mark"
 import Scene from "../Scene"
 import StatusTag from "../StatusTag"
+import DeleteAccount from "./DeleteAccount"
 import "./Panel.css"
 import "./SettingsPanel.css"
 
-type Props = { scene: string; palette: string; progress: number; onClose: () => void }
+type Props = { user: User; scene: string; palette: string; progress: number; onClose: () => void }
 
 // This device's settings. Each change shows at once, here and on the whole screen.
-export default function SettingsPanel({ scene, palette, progress, onClose }: Props) {
+export default function SettingsPanel({ user, scene, palette, progress, onClose }: Props) {
   const { ui, scene: glow } = useSettings()
   const t = useT()
 
@@ -46,6 +48,7 @@ export default function SettingsPanel({ scene, palette, progress, onClose }: Pro
       </section>
 
       <button className="cmd" onClick={() => setSettings({ ui: 50, scene: 50 })}>[ {t.settings.reset} ]</button>
+      <DeleteAccount user={user} />
     </aside>
   )
 }

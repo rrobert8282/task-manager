@@ -56,6 +56,7 @@ input::placeholder { color: var(--dim); text-transform: uppercase; letter-spacin
 .cmd { all: unset; cursor: pointer; color: var(--dim); padding: 4px 0; transition: color 0.2s; }
 .cmd:hover, .cmd:focus-visible { color: var(--fg); }
 .cmd[aria-pressed="true"], .cmd[data-tone="accent"] { color: var(--accent); }
+.cmd[data-tone="alert"] { color: var(--alert); }
 .cmd:disabled { opacity: 0.35; cursor: default; }
 
 /* Module head: "LABEL ─────── aside", accent tick on the rule (gtfo-ui .menu-head) */
