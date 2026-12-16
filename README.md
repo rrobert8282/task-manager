@@ -55,6 +55,12 @@ On Vercel, set the root directory to the repo root and add these env vars:
 
 Before deploying a version that adds a migration, run it on the database: try it on a Neon branch first, then `DATABASE_URL=... npm run migrate`.
 
+## Demo
+
+The public demo is a second Vercel project from this repo, with its own Neon database: never point it at production's. With `NEXT_PUBLIC_DEMO=1` the sign-in screen offers only "Try the demo", which makes each visitor a throwaway account with sample tasks, coins and a buddy (`server/demo.ts`). Sign-up and Google are off. Accounts are deleted a day later, when the next visitor starts one.
+
+Its env vars: `NEXT_PUBLIC_DEMO=1`, its own `SECRET_KEY`, and the `DATABASE_URL` the Neon integration adds. No Google client ID. Its build command, `npm run migrate && npm run build`, keeps its database migrated on every deploy.
+
 ## Android
 
 You need Node 22+, JDK 21 and the Android SDK.

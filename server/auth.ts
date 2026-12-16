@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs"
 import { createRemoteJWKSet, jwtVerify } from "jose"
 import { all, one, sql, type Row } from "./db"
+import { isDemo } from "./demo"
 import { fail, signToken } from "./http"
 
 const session = async (user: Row) => ({ token: await signToken(user.id), user })
@@ -16,6 +17,7 @@ const newUser = (email: string, username: string, hash: string | null, googleSub
 ]).then(([[user]]) => user)
 
 export async function register(email: string, password: string, username: string) {
+  if (isDemo()) fail(403, "demo_only") // nobody leaves a real email or password in the demo
   if (!email?.includes("@") || !username?.trim() || !password || password.length < 6)
     fail(400, "register_fields")
   const [taken] = await one(sql`SELECT 1 FROM users WHERE email = ${email}`)
@@ -35,6 +37,7 @@ const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2
 
 // Same rules as before: match by Google account, else link a verified email, else create.
 export async function google(credential: string) {
+  if (isDemo()) fail(403, "demo_only")
   const audience = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || fail(500, "google_off")
   const { payload } = await jwtVerify(credential, googleKeys, {
     audience, issuer: ["https://accounts.google.com", "accounts.google.com"],

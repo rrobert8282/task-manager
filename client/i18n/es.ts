@@ -22,6 +22,8 @@ const es: Dict = {
     no_item: "ese artículo no existe",
     no_coins: "no tienes suficientes monedas",
     not_owned: "cómpralo primero",
+    demo_only: "eso está desactivado en la demo",
+    demo_full: "la demo está llena en este momento, inténtalo más tarde",
     offline: "no hay conexión con el servidor",
   },
   login: {
@@ -33,6 +35,9 @@ const es: Dict = {
     password: "contraseña",
     or: "// o",
     google: "continuar con google",
+    demo: "demo",
+    demoBody: "un espacio solo tuyo: tareas de ejemplo, monedas para gastar y un compañero. se borra después de un día.",
+    demoStart: "probar la demo",
   },
   bar: {
     date: "fecha",
