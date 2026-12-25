@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { api } from "@/client/api"
 import { problem } from "@/client/i18n"
 import { useSettings, useT } from "@/client/settings"
+import { today } from "@/client/outbox"
 import { signIn } from "@/client/store"
 import type { User } from "@/shared/types"
 import Basics from "./Basics"
@@ -12,6 +13,7 @@ import Mark, { useNow } from "./Mark"
 import "./Login.css"
 
 const GOOGLE_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
+const DEMO = process.env.NEXT_PUBLIC_DEMO === "1" // the public demo: no real accounts (server/demo.ts)
 type Session = { token: string; user: User }
 
 const FIELDS = {
@@ -102,6 +104,19 @@ export default function Login() {
     <input key={name} type={name === "username" ? "text" : name} name={name} placeholder={t.login[name]} value={form[name]}
       autoComplete={name !== "password" ? name : choosing ? "new-password" : "current-password"}
       onChange={e => setForm({ ...form, [name]: e.target.value })} />
+  )
+
+  if (DEMO) return (
+    <form className="login" onSubmit={e => { e.preventDefault(); run(() => enter("/demo", { lang, today: today() })) }}>
+      <div className="brand boot"><Mark now={now} />TASK OPS <span className="dim">// v2</span></div>
+      <h2 className="head boot" style={{ "--i": 1 } as React.CSSProperties}><span>{t.login.demo}</span></h2>
+      <p className="dim boot" style={{ "--i": 2 } as React.CSSProperties}>{t.login.demoBody}</p>
+      {error != null && <p className="alert" role="alert">! {problem(t, error)}</p>}
+      <button className="cmd boot" data-tone="accent" type="submit" disabled={busy} style={{ "--i": 3 } as React.CSSProperties}>
+        {busy ? "[ ... ]" : `[ ${t.login.demoStart} ] ↵`}
+      </button>
+      <Basics />
+    </form>
   )
 
   return (

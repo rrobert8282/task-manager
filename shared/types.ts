@@ -46,3 +46,4 @@ export type ErrorCode =
   | "google_off" | "google_invalid" | "google_no_email"
   | "has_buddy" | "bad_code" | "empty_note" | "not_buddy_task"
   | "no_item" | "no_coins" | "not_owned"
+  | "demo_only" | "demo_full"

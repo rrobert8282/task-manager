@@ -29,6 +29,8 @@ const en = {
     no_item: "no such item",
     no_coins: "not enough coins",
     not_owned: "buy it first",
+    demo_only: "that's turned off in the demo",
+    demo_full: "the demo is full right now, try again later",
     offline: "can't reach the server",
   } satisfies Record<ErrorCode | "google_cancelled" | "offline", string>,
   login: {
@@ -46,6 +48,9 @@ const en = {
     save: "save",
     or: "// or",
     google: "continue with google",
+    demo: "demo",
+    demoBody: "a sandbox of your own: sample tasks, coins to spend and a buddy. it's deleted after a day.",
+    demoStart: "try the demo",
   },
   bar: {
     date: "date",

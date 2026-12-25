@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto"
 import { createRemoteJWKSet, jwtVerify } from "jose"
 import { all, one, sql, type Row } from "./db"
+import { isDemo } from "./demo"
 import { fail, signToken } from "./http"
 import { sendMail } from "./mail"
 import { hashPassword, matches } from "./password"
@@ -22,6 +23,7 @@ const newUser = (email: string, username: string, hash: string | null, googleSub
 ]).then(([[user]]) => user)
 
 export async function register(email: string, password: string, username: string) {
+  if (isDemo()) fail(403, "demo_only") // nobody leaves a real email or password in the demo
   if (!email?.includes("@") || !username?.trim()) fail(400, "register_fields")
   const [taken] = await one(sql`SELECT 1 FROM users WHERE email = ${email}`)
   if (taken) fail(400, "email_taken")
@@ -41,6 +43,7 @@ const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2
 // Match by Google account, else link a verified email, else create.
 // Linking drops the old password and sessions: whoever registered that email never proved it was theirs.
 export async function google(credential: string) {
+  if (isDemo()) fail(403, "demo_only")
   const audience = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || fail(500, "google_off")
   const { payload } = await jwtVerify(credential, googleKeys, {
     audience, issuer: ["https://accounts.google.com", "accounts.google.com"],
@@ -69,6 +72,7 @@ const sha256 = (text: string) => createHash("sha256").update(text).digest("hex")
 // Emails a link that works once, for 30 minutes. At most one every 2 minutes per user.
 // The answer is the same whether or not the account exists.
 export async function forgot(email: string) {
+  if (isDemo()) fail(403, "demo_only") // demo accounts have no real email
   const token = randomBytes(32).toString("base64url")
   const [created] = await one(sql`
     INSERT INTO password_reset (user_id, token_hash)
@@ -88,6 +92,7 @@ export async function forgot(email: string) {
 
 // Also signs out every device.
 export async function reset(token: string, password: string) {
+  if (isDemo()) fail(403, "demo_only")
   const hash = sha256(String(token))
   const [owner] = await one(sql`
     SELECT username, email FROM users JOIN password_reset ON user_id = id

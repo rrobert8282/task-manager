@@ -3,6 +3,7 @@
 import { neon } from "@neondatabase/serverless"
 import { readdir, readFile } from "node:fs/promises"
 
+if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set: connect a database to this project first")
 const sql = neon(process.env.DATABASE_URL)
 const dir = new URL("./migrations/", import.meta.url)
 
