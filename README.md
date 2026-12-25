@@ -16,12 +16,13 @@ Tasks with coins, a theme store and a buddy to share with. Works offline on the 
 - **Scenes.** Behind the HUD plays an ASCII animation (`.asca`, the asciiwall format) or a live gtfo-engine vector scene (brain, cluster; grid mixes both) that shows your day. It grows brighter and livelier as today's tasks get done, flares up for a moment when you finish one, shifts to the alert colour when something is overdue, and turns grey (with one jitter) when the link drops.
 - **Store.** It sells palettes and scenes (`shared/catalog.ts`). Coins come from completed tasks.
 - **Settings.** Per device, in `localStorage`: language, dark or light (every palette has both, `client/look.ts`), and UI and scene brightness (0 to 100, 50 is the original look; scene 0 turns it off). Changes apply at once, without a reload.
+- **Accounts.** New passwords need 12+ characters and are checked against known leaks (Have I Been Pwned, which only sees part of a hash). A forgotten password is reset through an emailed link that works once, for 30 minutes. Login tokens carry the user's `token_version`, so a reset signs out every device. Users can delete their account in settings.
 - **Languages.** English and Spanish, one dictionary each in `client/i18n/`. The API answers with error codes (`shared/types.ts`) that the app shows in the user's language. To add a language, copy `en.ts`, translate it and list it in `client/i18n/index.ts`; a test checks that it has every key.
 - **Light on CPU.** Nothing animates when nothing changes: the brand mark blinks on the clock's one-second tick, not an endless CSS animation. ASCII scenes copy only the changed cells from pre-drawn glyph pixels into an opaque canvas no bigger than the scene.
 
 ```
 app/            page, layout, global styles, and app/api/* route handlers
-server/         db (plain SQL), auth, sync, store
+server/         db (plain SQL), auth, password rules, mail, sync, store
 client/         api (fetch + timeout), outbox, store (state + sync loop), settings, look (colours), i18n,
                 asca (scene decoder), ascii (scene player), vector (live scenes)
 components/     App (layout), Scene (ASCII and vector player), Login, small shared pieces
@@ -51,6 +52,7 @@ Keep production's URL out of `.env.local` and `.env.production.local`: Next.js l
 On Vercel, set the root directory to the repo root and add these env vars:
 - `DATABASE_URL`
 - `SECRET_KEY`
+- `GMAIL_USER` and `GMAIL_APP_PASSWORD`, which send the password reset emails (in development without them, the email is printed in the terminal)
 - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (optional)
 
 Before deploying a version that adds a migration, run it on the database: try it on a Neon branch first, then `DATABASE_URL=... npm run migrate`.

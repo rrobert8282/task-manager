@@ -88,7 +88,7 @@ it("deletes expired accounts", async () => {
   await post(demo.POST, { lang: "en", today: "2026-12-01" })
   const res = await post(sync.POST, { today: "2026-12-01", ops: [] }, old.token)
   expect(res.status).toBe(401)
-  expect(res.data.error).toBe("no_account")
+  expect(res.data.error).toBe("session_expired")
 })
 
 it("keeps recent accounts", async () => {

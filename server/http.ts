@@ -1,5 +1,6 @@
 import { jwtVerify, SignJWT } from "jose"
 import type { ErrorCode } from "@/shared/types"
+import { one, sql } from "./db"
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message) }
@@ -23,18 +24,22 @@ export function route(fn: (req: Request) => Promise<unknown>) {
 const dev = process.env.NODE_ENV !== "production"
 const key = () => new TextEncoder().encode(process.env.SECRET_KEY || (dev ? "dev-only" : fail(500, "server")))
 
-export const signToken = (userId: number) =>
-  new SignJWT().setProtectedHeader({ alg: "HS256" }).setSubject(String(userId)).setExpirationTime("30d").sign(key())
+// Tokens carry the user's token_version: raising it in the database signs out every device.
+type SignedIn = { id: number; token_version: number }
 
-export async function userId(req: Request) {
+export const signToken = ({ id, token_version }: SignedIn) =>
+  new SignJWT({ v: token_version }).setProtectedHeader({ alg: "HS256" }).setSubject(String(id)).setExpirationTime("30d").sign(key())
+
+export async function signedIn(req: Request) {
   const token = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? fail(401, "signed_out")
-  try {
-    const { payload } = await jwtVerify(token, key())
-    const id = Number(payload.sub)
-    if (Number.isInteger(id)) return id
-  } catch {}
-  return fail(401, "session_expired")
+  const { payload } = await jwtVerify(token, key()).catch(() => fail(401, "session_expired"))
+  const [user] = await one(sql`
+    SELECT id, token_version FROM users
+    WHERE id = ${Number(payload.sub) || 0} AND token_version = ${payload.v ?? 0}`) // tokens from before v count as 0
+  return (user ?? fail(401, "session_expired")) as SignedIn
 }
+
+export const userId = async (req: Request) => (await signedIn(req)).id
 
 export async function body<T>(req: Request): Promise<T> {
   return req.json().catch(() => fail(400, "bad_request"))

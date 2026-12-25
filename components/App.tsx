@@ -13,7 +13,7 @@ import SettingsPanel from "./hud/SettingsPanel"
 import StorePanel from "./hud/StorePanel"
 import TaskSection from "./hud/TaskSection"
 import TopBar from "./hud/TopBar"
-import Login from "./Login"
+import Login, { resetToken } from "./Login"
 import Scene from "./Scene"
 import "./App.css"
 
@@ -34,7 +34,7 @@ export default function App() {
   useEffect(() => applyLook(shown.palette, settings), [shown.palette, settings])
 
   if (!app) return null
-  if (!app.session) return (
+  if (!app.session || resetToken()) return (
     <div className="app">
       <Scene scene="ocean" palette={shown.palette} progress={0.7} overdue={false} />
       <Login />
@@ -79,7 +79,7 @@ export default function App() {
         </footer>
       </main>
       {panel === "store" && snapshot && <StorePanel state={snapshot.state} onPreview={setPreview} onClose={close} />}
-      {panel === "settings" && <SettingsPanel scene={shown.scene} palette={shown.palette} progress={progress} onClose={close} />}
+      {panel === "settings" && <SettingsPanel user={session.user} scene={shown.scene} palette={shown.palette} progress={progress} onClose={close} />}
       <div className="fx" aria-hidden="true" />
     </div>
   )

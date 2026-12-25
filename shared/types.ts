@@ -22,7 +22,7 @@ export type Op =
   | { kind: "edit"; id: string; description: string }
   | { kind: "delete"; id: string }
 
-export type User = { id: number; username: string; email: string }
+export type User = { id: number; username: string; email: string; has_password: boolean }
 
 export type State = { coins: number; equipped: Record<string, string>; owned: string[] }
 
@@ -42,6 +42,7 @@ export type Update = { update: false } | { update: true; version: string; url: s
 export type ErrorCode =
   | "server" | "bad_request" | "signed_out" | "session_expired" | "no_account"
   | "register_fields" | "email_taken" | "bad_login"
+  | "password_length" | "password_personal" | "password_leaked" | "reset_invalid" | "bad_confirm"
   | "google_off" | "google_invalid" | "google_no_email"
   | "has_buddy" | "bad_code" | "empty_note" | "not_buddy_task"
   | "no_item" | "no_coins" | "not_owned"

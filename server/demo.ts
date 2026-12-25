@@ -102,7 +102,7 @@ export async function createDemo(lang: string, today: string, now = Date.now()) 
   const users = await one(sql`
     WITH u AS (
       INSERT INTO users (email, username) VALUES (${myEmail}, ${seed.me}), (${buddyEmail}, ${seed.buddy})
-      RETURNING id, username, email
+      RETURNING id, username, email, token_version
     ), s AS (INSERT INTO app_state (user_id, coins) SELECT id, 150 FROM u)
     SELECT * FROM u`)
   const me = users.find(u => u.email === myEmail)!
@@ -117,5 +117,6 @@ export async function createDemo(lang: string, today: string, now = Date.now()) 
       INSERT INTO task_comment (task_id, author_id, emoji, text)
       SELECT id, ${buddy.id}, ${emoji}, ${text} FROM tasks WHERE user_id = ${me.id} AND client_id = ${mine[task]}`),
   ])
-  return { token: await signToken(me.id), user: me }
+  const { id, username, email, token_version } = me
+  return { token: await signToken({ id, token_version }), user: { id, username, email, has_password: false } }
 }

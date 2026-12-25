@@ -73,7 +73,7 @@ export async function sync(me: number, today: string, ops: Op[]): Promise<Snapsh
       WHERE user_id IN (${me}, buddy_of(${me})) AND repeats AND done AND (
         (task_type = 'daily' AND last_completed < ${today}::date) OR
         (task_type = 'weekly' AND last_completed <= ${today}::date - 7))`,
-    sql`SELECT id, username, email FROM users WHERE id = ${me}`,
+    sql`SELECT id, username, email, hashed_password IS NOT NULL AS has_password FROM users WHERE id = ${me}`,
     sql`SELECT id, username FROM users WHERE id = buddy_of(${me})`,
     sql`
       SELECT client_id AS id, user_id AS owner, title, coalesce(description, '') AS description,

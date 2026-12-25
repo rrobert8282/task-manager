@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test"
 
+export const PASSWORD = "orbit kettle mango 42"
+
 // One fresh account per test, signed in through the form.
 export async function signUp(browser: Browser, name: string) {
   const context = await browser.newContext(test.info().project.use)
@@ -9,7 +11,7 @@ export async function signUp(browser: Browser, name: string) {
   await page.getByRole("button", { name: "[ register ]" }).click()
   await page.getByPlaceholder("username").fill(id)
   await page.getByPlaceholder("email").fill(`${id}@e2e.test`)
-  await page.getByPlaceholder("password").fill("password1")
+  await page.getByPlaceholder("password").fill(PASSWORD)
   await page.getByRole("button", { name: /create account/ }).click()
   await expect(status(page)).toHaveText(/synced/)
   return { page, context, name: id }
